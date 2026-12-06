@@ -1286,6 +1286,8 @@
     "settingAnnounceCriticalRolls": "Announce Critical Rolls",
     "settingApplyBasedOnTarget": "'Target'",
     "settingAutoAddTaggedModifiers": "Auto Add Tagged Modifiers",
+    "settingAutoDeductSpellFP": "Spells: Auto-deduct FP on successful cast",
+    "settingHintAutoDeductSpellFP": "When enabled, rolling a spell's Skill Level will automatically subtract the spell's Cost from the caster's FP on a successful roll.",
     "settingAutoIgnoreQty": "Import: Auto save Foundry Qty/Count",
     "settingBlockImport": "Only TRUSTED players may Import",
     "settingCalculateEnc": "Actor: Calculate Encumbrance",

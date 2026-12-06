@@ -7,6 +7,30 @@ import { COSTS_REGEX } from '../../lib/parselink.js'
  * @param {string} desc
  * @returns {null|number} an overriding MAX value if *Max is found, otherwise null.
  */
+/**
+ * Deduct the fatigue point cost from the actor's FP after a successful spell cast.
+ * The spell's Cost field is a string that may be a plain number (e.g. "1", "2") or
+ * a more complex expression; we parse the leading integer and subtract it from FP.
+ *
+ * @param actor - The casting actor
+ * @param spellCost - The raw value of the spell's `cost` field (e.g. "1", "2", "")
+ */
+export async function deductSpellFPCost(actor: Actor.Implementation, spellCost: string): Promise<void> {
+  if (!actor || !spellCost) return
+
+  // Parse the leading integer from the cost string (e.g. "1", "2 to 3", "1+")
+  const cost = parseInt(spellCost)
+  if (isNaN(cost) || cost <= 0) return
+
+  const fpValue = foundry.utils.getProperty(actor, 'system.FP.value') as number
+  if (fpValue === undefined || fpValue === null) {
+    ui.notifications!.warn(game.i18n!.format('GURPS.otf.resourceNotFound', { resource: 'FP' }))
+    return
+  }
+
+  await actor.update({ 'system.FP.value': fpValue - cost })
+}
+
 export async function applyModifierDesc(actor: Actor.Implementation, desc: string): Promise<number | null> {
   if (!desc) return null
 

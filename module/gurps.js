@@ -80,7 +80,7 @@ import { calculateRoFModifier } from './combat/utilities.ts'
 import { Damage } from './damage/index.js'
 import { Length } from './data/common/length.js'
 import { findBestActionInChain } from './otf/best-action.ts'
-import { applyModifierDesc } from './otf/description-utilities.js'
+import { applyModifierDesc, deductSpellFPCost } from './otf/description-utilities.js'
 import { OtfActionType } from './otf/types.ts'
 import { Pdf } from './pdf/index.js'
 import { ResourceTracker } from './resource-tracker/index.js'
@@ -1373,7 +1373,23 @@ if (!globalThis.GURPS) {
       else if (action.desc) opt.text = "<span style='font-size:85%'>" + action.desc + '</span>'
       if (action.overridetxt) opt.text += "<span style='font-size:85%'>" + action.overridetxt + '</span>'
 
-      return await doRoll({ actor, targetmods, thing, chatthing, origtarget: target, optionalArgs: opt, action })
+      const rollResult = await doRoll({ actor, targetmods, thing, chatthing, origtarget: target, optionalArgs: opt, action })
+
+      // Auto-deduct FP on a successful spell cast if the setting is enabled, the spell has a
+      // Cost attribute, and no explicit *Costs modifier was already embedded in the OTF
+      // (which would have been handled by applyModifierDesc during the roll).
+      if (
+        rollResult &&
+        action.isSpellOnly &&
+        actor &&
+        !action.costs &&
+        game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_AUTO_DEDUCT_SPELL_FP)
+      ) {
+        const spellCost = opt.obj?.cost ?? ''
+        await deductSpellFPCost(actor, spellCost)
+      }
+
+      return rollResult
     },
 
     /*
