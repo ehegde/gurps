@@ -43,12 +43,11 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
-      # Create a zip whose root contains a "gurps" folder with all the system files
-      - name: Zip dist inside a gurps/ root folder
+      # Create a zip file with the system files at the root (required by Foundry)
+      - name: Zip dist
         run: |
-          mkdir gurps
-          cp -r dist/* gurps/
-          zip -r system.zip gurps
+          cd dist
+          zip -r "../system.zip" ./*
 
       # Publish the built zip and manifest to the GitHub Releases tab.
       # Tags containing a hyphen (e.g. v0.18.28-beta.1) are marked as prereleases.
