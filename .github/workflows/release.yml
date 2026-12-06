@@ -1,8 +1,9 @@
 name: Release Creation
 
 on:
-  release:
-    types: [released]
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -14,9 +15,9 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
 
-      - name: Extract tag version number
+      - name: Extract version from tag
         id: get_version
-        uses: battila7/get-version-action@v2
+        run: echo "version-without-v=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -33,48 +34,31 @@ jobs:
         run: |
           jq --arg version "$RELEASE_VERSION" \
           --arg url "https://github.com/$GITHUB_REPOSITORY" \
-          --arg manifest "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/release/system.json" \
+          --arg manifest "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/system.json" \
           --arg download "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/system.zip" \
           '.version = $version | .manifest = $manifest | .download = $download | .url = $url' \
           dist/system.json > tmp.$$.json && cp tmp.$$.json system.json && mv tmp.$$.json dist/system.json
         env:
-          RELEASE_VERSION: ${{steps.get_version.outputs.version-without-v}}
-          RELEASE_TAG: ${{github.event.release.tag_name}}
-          GITHUB_REPOSITORY: ${{github.repository}}
-          GITHUB_BRANCH: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ steps.get_version.outputs.version-without-v }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
 
-      # Create a zip file with all files required by the module to add to the release
-      - name: Zip fist
+      # Create a zip file with all files required by the system
+      - name: Zip dist
         run: |
           cd dist
-          zip -r "./system.zip" ./*
-        env:
-          RELEASE_VERSION: ${{steps.get_version.outputs.version-without-v}}
+          zip -r "../system.zip" ./*
 
-      # Create a release for this specific version
-      - name: Update Release with Files
-        id: create_version_release
+      # Publish the built zip and manifest to the GitHub Releases tab.
+      # Tags containing a hyphen (e.g. v0.18.28-beta.1) are marked as prereleases.
+      - name: Create GitHub Release with artifacts
         uses: ncipollo/release-action@v1
         with:
-          allowUpdates: true # Set this to false if you want to prevent updating existing releases
-          name: ${{ github.event.release.name }}
-          draft: ${{ github.event.release.draft }}
-          prerelease: ${{ github.event.release.prerelease }}
+          allowUpdates: true
+          tag: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generateReleaseNotes: true
+          makeLatest: ${{ !contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          artifacts: './dist/system.json, ./dist/system.zip'
-          tag: ${{ github.event.release.tag_name }}
-          body: ${{ github.event.release.body }}
-
-      # Publish release to Foundry VTT Package Release API
-      - name: Publish to Foundry VTT
-        if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
-        run: |
-          node build/foundry-release.cjs \
-            --version "$RELEASE_VERSION" \
-            --manifest-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/system.json" \
-            --notes-url "https://github.com/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG"
-        env:
-          RELEASE_VERSION: ${{ steps.get_version.outputs.version-without-v }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          FVTT_RELEASE_TOKEN: ${{ secrets.FVTT_RELEASE_TOKEN }}
+          artifacts: './dist/system.json, ./system.zip'
