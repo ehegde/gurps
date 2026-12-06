@@ -43,11 +43,12 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           GITHUB_REPOSITORY: ${{ github.repository }}
 
-      # Create a zip file with all files required by the system
-      - name: Zip dist
+      # Create a zip whose root contains a "gurps" folder with all the system files
+      - name: Zip dist inside a gurps/ root folder
         run: |
-          cd dist
-          zip -r "../system.zip" ./*
+          mkdir gurps
+          cp -r dist/* gurps/
+          zip -r system.zip gurps
 
       # Publish the built zip and manifest to the GitHub Releases tab.
       # Tags containing a hyphen (e.g. v0.18.28-beta.1) are marked as prereleases.
