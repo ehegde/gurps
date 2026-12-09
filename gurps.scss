@@ -14,3 +14,10 @@
 @use 'styles/settings';
 @use 'styles/pdf';
 @use 'styles/modern-sheet';
+
+/* Game Paused screen - override Foundry's tiny 50x50 icon */
+#pause img {
+  width: 400px !important;
+  height: auto !important;
+  opacity: 1 !important;
+}

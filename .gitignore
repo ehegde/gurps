@@ -17,3 +17,8 @@ simple.css.map
 # Build
 dist/
 .tsbuildinfo
+
+HELPME
+mine-list.txt
+new-list.txt
+official-list.txt

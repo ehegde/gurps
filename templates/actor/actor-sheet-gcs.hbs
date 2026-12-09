@@ -40,6 +40,7 @@
       </div>
 
       {{>conditions}}
+      {{>trackers}}
     </div> 
     {{!-- end of stats --}}
 
@@ -49,8 +50,6 @@
         {{#if (notEmpty system.conditionalmods)}}{{>conditionalmods}}{{/if}}
       </div>
     {{/if}}
-
-    {{>trackers}}
 
     {{#if (notEmpty system.melee)}}
       {{>melee}}

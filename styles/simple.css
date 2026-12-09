@@ -996,6 +996,7 @@ div#other {
   display: grid;
   grid-template:
     'attributes hp-fp     location encumbrance'
+    'attributes trackers  location lifting'
     'attributes condition location lifting'
     'qnotes     qnotes    qnotes   qnotes';
   grid-template-columns: 0fr 1fr 1fr 1fr;
@@ -1677,6 +1678,10 @@ div#other {
   /* border: var(--standardborder); */
 }
 
+#stats #combat-trackers {
+  grid-area: trackers;
+}
+
 #combat-trackers .tracked-resource {
   width: min-content;
   background-color: white;
@@ -1684,6 +1689,26 @@ div#other {
 
 #combat-trackers > .header {
   border-bottom: 1px solid white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#addFirstResourceTracker {
+  cursor: pointer;
+  padding: 0 6px;
+  opacity: 0.7;
+}
+
+#addFirstResourceTracker:hover {
+  opacity: 1;
+}
+
+.tracker-empty-state {
+  color: grey;
+  font-style: italic;
+  padding: 4px 6px;
+  font-size: 90%;
 }
 
 #combat-weapons,

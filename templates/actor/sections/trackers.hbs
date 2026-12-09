@@ -4,6 +4,7 @@
       <span>{{localize 'GURPS.resourceTrackers'}}</span>
       <i class='fa-solid fa-square-caret-down'></i>
     </div>
+    <i id='addFirstResourceTracker' class='fa-solid fa-plus' title='{{localize "GURPS.addTracker"}}'></i>
   </div>
   <div id='tracker-scroller'>
     {{#each system.additionalresources.tracker}}
@@ -14,5 +15,8 @@
           editable=true
         }}
     {{/each}}
+    {{#unless system.additionalresources.tracker}}
+      <div class='tracker-empty-state'>{{localize 'GURPS.none'}}</div>
+    {{/unless}}
   </div>
 </div>
