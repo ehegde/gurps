@@ -1299,7 +1299,7 @@
     "resourceTemplateBarMaxColor": "Bar Max",
     "resourceTemplateBarMaxColorHint": "Bar Brawl color when this resource is full",
     "settingBarBrawlPoolBars": "GCS Import: Add Bar Brawl bars for mapped pools",
-    "settingHintBarBrawlPoolBars": "Requires the Bar Brawl module. After mapping pools to trackers, adds a token bar for each one to the prototype token and placed tokens.",
+    "settingHintBarBrawlPoolBars": "Requires the Bar Brawl module. On GCS import, sets up token bars for HP, FP and each mapped pool on the prototype token and placed tokens: bottom (outside), visible to everyone, labelled with the resource name.",
     "settingAutoIgnoreQty": "Import: Auto save Foundry Qty/Count",
     "settingBlockImport": "Only TRUSTED players may Import",
     "settingCalculateEnc": "Actor: Calculate Encumbrance",

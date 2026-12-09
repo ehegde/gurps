@@ -1613,10 +1613,13 @@ export class ActorImporter {
 
   async importPoolTrackersFromGCS(json) {
     if (!json) return
-    if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_IMPORT_POOL_TRACKERS)) return
+    // With pool mapping off there are no custom trackers, but HP/FP bars are still styled.
+    if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_IMPORT_POOL_TRACKERS)) {
+      await this.addBarBrawlBarsForTrackers([])
+      return
+    }
 
     const matches = this.matchGcsPoolsToTemplates(json)
-    if (matches.length === 0) return
 
     const norm = s => String(s ?? '').trim().toLowerCase()
     const trackers = objectToArray(foundry.utils.deepClone(this.actor.system.additionalresources?.tracker ?? {}))
@@ -1648,15 +1651,18 @@ export class ActorImporter {
       })
     }
 
-    if (mapped.length === 0) return
-
-    await commitUpdate(this.actor, replaceValue('system.additionalresources.tracker', arrayToObject(trackers)))
+    if (mapped.length > 0) {
+      await commitUpdate(this.actor, replaceValue('system.additionalresources.tracker', arrayToObject(trackers)))
+    }
+    // Always run so HP and FP get the shared bar style, even when the character has no custom pools.
     await this.addBarBrawlBarsForTrackers(mapped)
   }
 
   /**
-   * If the Bar Brawl module is active, add a bar for each mapped tracker to the prototype token and to every
-   * placed token of this actor. Bars use a stable id per alias, so re-importing updates instead of duplicating.
+   * If the Bar Brawl module is active, write Bar Brawl bars for HP, FP and each mapped tracker to the prototype
+   * token and to every placed token of this actor. All bars share the same position, visibility and label style;
+   * only the label prefix, attribute, order and colors differ. Bar ids are stable (bar1/bar2 for HP/FP, one id per
+   * alias for trackers), so re-importing updates the bars instead of duplicating them.
    *
    * @param {{alias: string, name: string, index: number, minColor?: string, maxColor?: string}[]} mapped
    */
@@ -1664,25 +1670,48 @@ export class ActorImporter {
     if (!game.modules.get('barbrawl')?.active) return
     if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_BARBRAWL_POOL_BARS)) return
 
-    const OWNER = CONST.TOKEN_DISPLAY_MODES.OWNER
-    const bars = {}
+    // Bar Brawl visibility values: NONE 0, ALWAYS 50, INHERIT -1.
+    const sharedStyle = {
+      position: 'bottom-outer',
+      style: 'user', // "Label: User default"
+      otherVisibility: 50, // everyone: Always
+      ownerVisibility: 50, // owner: Always
+      gmVisibility: -1, // GM: Inherit from owner
+    }
+
+    const bars = {
+      // bar1/bar2 are the ids Bar Brawl uses for the token's native HP/FP bars; keep its default colors.
+      bar1: {
+        ...sharedStyle,
+        id: 'bar1',
+        order: 0,
+        attribute: 'HP',
+        label: 'HP',
+        mincolor: '#FF0000',
+        maxcolor: '#80FF00',
+      },
+      bar2: {
+        ...sharedStyle,
+        id: 'bar2',
+        order: 1,
+        attribute: 'FP',
+        label: 'FP',
+        mincolor: '#000080',
+        maxcolor: '#80B3FF',
+      },
+    }
+
     mapped.forEach((m, i) => {
       const id = `gurps-${m.alias.toLowerCase().replace(/[^a-z0-9_-]/g, '')}`
       bars[id] = {
+        ...sharedStyle,
         id,
-        // Bar Brawl puts HP/FP at order 0/1; place custom pools after them.
         order: 2 + i,
         attribute: `additionalresources.tracker.${String(m.index).padStart(4, '0')}`,
         label: m.name,
-        visibility: OWNER,
-        // Bar Brawl's own visibility fields: owner always, others never.
-        ownerVisibility: 50,
-        otherVisibility: 0,
-        gmVisibility: -1,
         // Colors come from the Resource Tracker Manager; Bar Brawl's own defaults otherwise.
         mincolor: m.minColor || '#000000',
         maxcolor: m.maxColor || '#FFFFFF',
-        position: 'bottom-inner',
       }
     })
 
