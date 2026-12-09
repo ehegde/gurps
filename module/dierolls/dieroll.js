@@ -117,7 +117,8 @@ export async function doRoll({
     const actorTokens =
       canvas.tokens?.placeables.filter(t => {
         if (t.actor) return t.actor.id === actor.id
-        ui.notifications?.warn(`Token is not linked to an actor [${t.id}]`)
+        // Tokens without an actor (e.g. the actor was deleted) can't belong to the roller; skip them quietly.
+        console.debug(`GURPS | Token is not linked to an actor [${t.id}]`)
         return false
       }) || []
     if (actorTokens.length === 1) {

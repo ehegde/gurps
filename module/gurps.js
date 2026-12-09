@@ -1552,7 +1552,10 @@ if (!globalThis.GURPS) {
       sname = m[0].value.trim()
       smode = m[1].value.trim().toLowerCase()
     }
-    let nameregex = new RegExp(removeOtf + makeRegexPatternFrom(s, false, false), 'i')
+    // Use the base name (mode removed) so "Quarterstaff (Swung )" can match "Quarterstaff" + mode "Swung [Staff]"
+    let nameregex = new RegExp(removeOtf + makeRegexPatternFrom(sanitize(sname), false, false), 'i')
+    // OtF processing strips "[...]" from modes (e.g. "Swung [Staff]" becomes "Swung "), so compare modes without brackets
+    const stripMode = str => str.replace(/\[.*?\]/g, '').trim()
     if (isMelee)
       // @ts-ignore
       recurselist(actor.melee, (e, _k, _d) => {
@@ -1560,7 +1563,7 @@ if (!globalThis.GURPS) {
           let full = e.name
           if (!!e.mode) full += ' (' + e.mode + ')'
           let em = !!e.mode ? e.mode.toLowerCase() : ''
-          if (e.name.match(nameregex) && (smode == '' || em == smode)) t = e
+          if (e.name.match(nameregex) && (smode == '' || em == smode || stripMode(em) == smode)) t = e
           else if (e.name.match(fullregex)) t = e
           else if (full.match(fullregex)) t = e
         }
@@ -1573,7 +1576,7 @@ if (!globalThis.GURPS) {
           let full = e.name
           if (!!e.mode) full += ' (' + e.mode + ')'
           let em = !!e.mode ? e.mode.toLowerCase() : ''
-          if (e.name.match(nameregex) && (smode == '' || em == smode)) t = e
+          if (e.name.match(nameregex) && (smode == '' || em == smode || stripMode(em) == smode)) t = e
           else if (e.name.match(fullregex)) t = e
           else if (full.match(fullregex)) t = e
         }

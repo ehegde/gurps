@@ -1565,7 +1565,18 @@ export class ActorImporter {
     if (!!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_OVERWRITE_PORTRAITS)) {
       if (p.portrait) {
         if (game.user.hasPermission('FILES_UPLOAD')) {
-          r.img = `data:image/png;base64,${p.portrait}.png`
+          // Build a valid data URI. The old code appended ".png" to the base64 payload, which corrupts it and
+          // fails Foundry's img field validation. Detect the image type from the base64 signature.
+          const portrait = String(p.portrait).trim()
+          if (portrait.startsWith('data:')) {
+            r.img = portrait
+          } else {
+            let mime = 'image/png'
+            if (portrait.startsWith('/9j/')) mime = 'image/jpeg'
+            else if (portrait.startsWith('UklGR')) mime = 'image/webp'
+            else if (portrait.startsWith('R0lGOD')) mime = 'image/gif'
+            r.img = `data:${mime};base64,${portrait}`
+          }
         } else {
           await ui.notifications.error(
             'You do not have "FILES_UPLOAD" permission, portrait upload has failed. Please ask your GM to import your character, or acquire the correct permissions.'
