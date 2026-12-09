@@ -1,0 +1,12 @@
+<div>
+  <div>{{localize 'GURPS.settingHintFrostrixForkSettings'}}</div>
+  <hr />
+  {{#each toggles}}
+    <div class='form-group'>
+      <label>{{localize this.label}}</label>
+      <input type='checkbox' name='{{this.key}}' {{checked this.value}} />
+      <p class='hint'>{{localize this.hint}}</p>
+    </div>
+  {{/each}}
+  <button type='submit'><i class='fa-solid fa-save'></i><span>{{localize 'GURPS.update'}}</span></button>
+</div>

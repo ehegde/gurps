@@ -215,6 +215,17 @@ export class ResourceTrackerManager extends FormApplication {
       let index = parseInt($(ev.currentTarget).attr('data'))
       this._templates[index].initialValue = ev.currentTarget.value
     })
+
+    // Bar Brawl bar colors, stored on the template (not the tracker) so they don't get copied into actor data.
+    html.find('[name="bar-min-color"]').change(ev => {
+      let index = parseInt($(ev.currentTarget).attr('data'))
+      this._templates[index].barMinColor = ev.currentTarget.value
+    })
+
+    html.find('[name="bar-max-color"]').change(ev => {
+      let index = parseInt($(ev.currentTarget).attr('data'))
+      this._templates[index].barMaxColor = ev.currentTarget.value
+    })
   }
 
   /**

@@ -1,6 +1,14 @@
 import * as Settings from '../../lib/miscellaneous-settings.js'
 import { parseDecimalNumber } from '../../lib/parse-decimal-number/parse-decimal-number.js'
-import { aRecurselist, arrayBuffertoBase64, recurselist, xmlTextToJson } from '../../lib/utilities.js'
+import {
+  aRecurselist,
+  arrayBuffertoBase64,
+  arrayToObject,
+  objectToArray,
+  recurselist,
+  xmlTextToJson,
+} from '../../lib/utilities.js'
+import { ResourceTrackerManager } from '../resource-tracker/resource-tracker-manager.js'
 import * as HitLocations from '../hitlocation/hitlocation.js'
 import { SmartImporter } from '../smart-importer.js'
 import { commitUpdate, deleteKey, replaceValue } from '../utilities/foundry-compat.js'
@@ -156,6 +164,19 @@ export class ActorImporter {
       if (exit) return false
     }
 
+    // Stop before anything is written if a custom pool attribute has no matching Resource Tracker template.
+    const unmappedPools = this.findUnmappedGcsPools(r)
+    if (unmappedPools.length > 0) {
+      const poolList = unmappedPools.map(p => `${p.full_name || p.name} (${p.id})`).join(', ')
+      const errorText = game.i18n.format('GURPS.importUnmappedPools', {
+        name: r?.profile?.name ?? importname,
+        pools: poolList,
+      })
+      ui.notifications?.error(errorText, { permanent: true })
+      ChatMessage.create({ content: `<p>${errorText}</p>`, user: game.user.id, whisper: [game.user.id] })
+      return false
+    }
+
     let nm = r['profile']['name']
     console.log("Importing '" + nm + "'")
     let starttime = performance.now()
@@ -233,6 +254,9 @@ export class ActorImporter {
       await commitUpdate(this.actor, commit)
       // This has to be done after everything is loaded
       await this.actor.postImport()
+      // Map custom GCS pool attributes (e.g. Energy, Barrier) onto Resource Trackers. Only the GCS path sets
+      // this.json, so this is a no-op for GCA imports. Runs after postImport so auto-applied templates are updated.
+      await this.importPoolTrackersFromGCS(this.json)
       this.actor._forceRender()
 
       // Must update name outside of protection so that Actors list (and other external views) update correctly
@@ -458,6 +482,9 @@ export class ActorImporter {
       await commitUpdate(this.actor, commit)
       // This has to be done after everything is loaded
       await this.actor.postImport()
+      // Map custom GCS pool attributes (e.g. Energy, Barrier) onto Resource Trackers. Only the GCS path sets
+      // this.json, so this is a no-op for GCA imports. Runs after postImport so auto-applied templates are updated.
+      await this.importPoolTrackersFromGCS(this.json)
       this.actor._forceRender()
 
       // Must update name outside of protection so that Actors list (and other external views) update correctly
@@ -1531,6 +1558,147 @@ export class ActorImporter {
       'system.currentdodge': currentDodge,
       'system.encumbrance': encumbranceLevels,
       'system.QP': data.QP,
+    }
+  }
+
+  /**
+   * Map custom GCS "pool" attributes (anything except hp/fp/qp) onto Resource Trackers.
+   *
+   * A pool is only mapped if a Resource Tracker template exists (Game Settings > Resource Tracker Manager) whose
+   * Alias matches the GCS attribute id or name (case-insensitive), e.g. alias "barrier" <-> GCS attribute "barrier".
+   * Existing trackers with the same alias are updated in place, so re-importing does not create duplicates.
+   * After the trackers are written, matching Bar Brawl bars are added to the prototype token and placed tokens.
+   *
+   * @param {object} json The parsed GCS file
+   */
+  /**
+   * Pair each custom GCS pool attribute (not hp/fp/qp) with the Resource Tracker template whose Alias matches its
+   * id, name or full name (case-insensitive). `template` is undefined when no template matches.
+   *
+   * @param {object} json The parsed GCS file
+   * @returns {{pool: object, calc: object|undefined, template: object|undefined}[]}
+   */
+  matchGcsPoolsToTemplates(json) {
+    const definitions = json?.settings?.attributes ?? []
+    const values = json?.attributes ?? []
+    const builtIn = ['hp', 'fp', 'qp']
+    const templates = ResourceTrackerManager.getAllTemplates() ?? []
+    const norm = s => String(s ?? '').trim().toLowerCase()
+
+    return definitions
+      .filter(d => d.type === 'pool' && !builtIn.includes(norm(d.id)))
+      .map(pool => {
+        const keys = [norm(pool.id), norm(pool.name), norm(pool.full_name)].filter(k => k)
+        return {
+          pool,
+          calc: values.find(v => v.attr_id === pool.id)?.calc,
+          template: templates.find(t => keys.includes(norm(t.tracker?.alias))),
+        }
+      })
+  }
+
+  /**
+   * Returns the custom GCS pools that have no matching Resource Tracker template, or [] if pool mapping is off.
+   * Used to block the import before anything is written to the actor.
+   *
+   * @param {object} json The parsed GCS file
+   * @returns {object[]} the unmatched pool definitions
+   */
+  findUnmappedGcsPools(json) {
+    if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_IMPORT_POOL_TRACKERS)) return []
+    return this.matchGcsPoolsToTemplates(json)
+      .filter(m => !m.template)
+      .map(m => m.pool)
+  }
+
+  async importPoolTrackersFromGCS(json) {
+    if (!json) return
+    if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_IMPORT_POOL_TRACKERS)) return
+
+    const matches = this.matchGcsPoolsToTemplates(json)
+    if (matches.length === 0) return
+
+    const norm = s => String(s ?? '').trim().toLowerCase()
+    const trackers = objectToArray(foundry.utils.deepClone(this.actor.system.additionalresources?.tracker ?? {}))
+    /** @type {{alias: string, name: string, index: number, minColor?: string, maxColor?: string}[]} */
+    const mapped = []
+
+    for (const { pool, calc, template } of matches) {
+      // Unmatched pools are rejected before the import starts (see importActorFromGCS), so this is just a guard.
+      if (!calc || !template) continue
+
+      const alias = template.tracker.alias
+      const max = Number(calc.value) || 0
+      const current = Number(calc.current ?? calc.value) || 0
+
+      let index = trackers.findIndex(t => norm(t?.alias) === norm(alias))
+      if (index < 0) {
+        trackers.push({ ...foundry.utils.deepClone(template.tracker) })
+        index = trackers.length - 1
+      }
+
+      trackers[index] = { ...trackers[index], alias, max, value: current }
+      if (!trackers[index].name) trackers[index].name = template.tracker.name || pool.full_name || pool.name
+      mapped.push({
+        alias,
+        name: trackers[index].name,
+        index,
+        minColor: template.barMinColor,
+        maxColor: template.barMaxColor,
+      })
+    }
+
+    if (mapped.length === 0) return
+
+    await commitUpdate(this.actor, replaceValue('system.additionalresources.tracker', arrayToObject(trackers)))
+    await this.addBarBrawlBarsForTrackers(mapped)
+  }
+
+  /**
+   * If the Bar Brawl module is active, add a bar for each mapped tracker to the prototype token and to every
+   * placed token of this actor. Bars use a stable id per alias, so re-importing updates instead of duplicating.
+   *
+   * @param {{alias: string, name: string, index: number, minColor?: string, maxColor?: string}[]} mapped
+   */
+  async addBarBrawlBarsForTrackers(mapped) {
+    if (!game.modules.get('barbrawl')?.active) return
+    if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_BARBRAWL_POOL_BARS)) return
+
+    const OWNER = CONST.TOKEN_DISPLAY_MODES.OWNER
+    const bars = {}
+    mapped.forEach((m, i) => {
+      const id = `gurps-${m.alias.toLowerCase().replace(/[^a-z0-9_-]/g, '')}`
+      bars[id] = {
+        id,
+        // Bar Brawl puts HP/FP at order 0/1; place custom pools after them.
+        order: 2 + i,
+        attribute: `additionalresources.tracker.${String(m.index).padStart(4, '0')}`,
+        label: m.name,
+        visibility: OWNER,
+        // Bar Brawl's own visibility fields: owner always, others never.
+        ownerVisibility: 50,
+        otherVisibility: 0,
+        gmVisibility: -1,
+        // Colors come from the Resource Tracker Manager; Bar Brawl's own defaults otherwise.
+        mincolor: m.minColor || '#000000',
+        maxcolor: m.maxColor || '#FFFFFF',
+        position: 'bottom-inner',
+      }
+    })
+
+    const update = {}
+    for (const [id, bar] of Object.entries(bars)) update[`prototypeToken.flags.barbrawl.resourceBars.${id}`] = bar
+    await this.actor.update(update)
+
+    for (const scene of game.scenes ?? []) {
+      const tokenUpdates = scene.tokens
+        .filter(t => t.actorId === this.actor.id)
+        .map(t => {
+          const u = { _id: t.id }
+          for (const [id, bar] of Object.entries(bars)) u[`flags.barbrawl.resourceBars.${id}`] = bar
+          return u
+        })
+      if (tokenUpdates.length) await scene.updateEmbeddedDocuments('Token', tokenUpdates)
     }
   }
 

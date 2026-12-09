@@ -8,10 +8,12 @@
             <div class='label'>{{localize 'GURPS.resourceTemplateAlias'}}</div>
             <div class='label'>{{localize 'GURPS.autoApply'}}</div>
             <div class='label'>{{localize 'GURPS.resourceTemplateInitializer'}}</div>
+            <div class='label' title='{{localize "GURPS.resourceTemplateBarMinColorHint"}}'>{{localize 'GURPS.resourceTemplateBarMinColor'}}</div>
+            <div class='label' title='{{localize "GURPS.resourceTemplateBarMaxColorHint"}}'>{{localize 'GURPS.resourceTemplateBarMaxColor'}}</div>
             <div><a id='template-add' class='button icon'><i class='fa-solid fa-plus'></i></a></div>
           {{else}}
             <div
-              style='grid-column: 1 / 6; justify-content: center; font: italic bold larger Roboto; color: darkslateblue;'
+              style='grid-column: 1 / 8; justify-content: center; font: italic bold larger Roboto; color: darkslateblue;'
             >
               {{localize 'GURPS.resourceTemplateClickToAdd'}}
               <a id='template-add' class='button icon'><i class='fa-solid fa-plus'></i></a>
@@ -37,6 +39,10 @@
 
             <!-- initialValue -->
             <input name='initial-value' data='{{@index}}' class='gcs-input' type='text' value='{{initialValue}}' />
+
+            <!-- Bar Brawl colors (used when GCS import adds a token bar for this tracker) -->
+            <input name='bar-min-color' data='{{@index}}' type='color' value='{{#if barMinColor}}{{barMinColor}}{{else}}#000000{{/if}}' />
+            <input name='bar-max-color' data='{{@index}}' type='color' value='{{#if barMaxColor}}{{barMaxColor}}{{else}}#ffffff{{/if}}' />
 
             <div class='vertical-center'>
               <a name='delete-template' data='{{@index}}' class='button icon'><i class='fa-solid fa-trash'></i></a>
