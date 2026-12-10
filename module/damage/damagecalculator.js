@@ -884,6 +884,136 @@ export class CompositeDamageCalculator {
     return [this._defender.system.HP, 'system.HP']
   }
 
+  // --- Frostrix fork: Barrier ---
+  // If the defender has a Resource Tracker with alias "barrier", incoming damage drains it 1:1 before DR,
+  // wounding modifiers and HP. Only the leftover damage continues through the normal pipeline.
+
+  /**
+   * The defender's barrier tracker, or null if the feature is off, there is no barrier, or the damage is being
+   * applied to the barrier itself (e.g. damage type "barrier", or "Barrier" picked in the apply-to list).
+   * @returns {{key: string, tracker: object, path: string} | null}
+   */
+  get barrierTracker() {
+    if (!this.useBarrier) return null
+    return this._findBarrierTracker()
+  }
+
+  /**
+   * True if the target has a barrier this attack could hit. Controls whether the dialog shows the
+   * "Barrier absorbs damage first" checkbox, independent of whether the box is checked.
+   */
+  get targetHasBarrier() {
+    return !!this._findBarrierTracker()
+  }
+
+  /**
+   * The "Barrier absorbs damage first" checkbox in the dialog. Starts from the Frostrix Fork setting, which is the
+   * default for every new dialog; the GM can override it per attack.
+   */
+  get useBarrier() {
+    if (this._useBarrier === undefined)
+      this._useBarrier = !!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_BARRIER_ABSORBS_DAMAGE)
+    return this._useBarrier
+  }
+
+  set useBarrier(value) {
+    this._useBarrier = !!value
+  }
+
+  _findBarrierTracker() {
+    const isBarrier = alias => String(alias ?? '').trim().toLowerCase() === 'barrier'
+    if (isBarrier(this._applyTo)) return null
+
+    const found = Object.entries(this._defender.system.additionalresources?.tracker ?? {}).find(([, t]) =>
+      isBarrier(t?.alias)
+    )
+    if (!found) return null
+
+    const [key, tracker] = found
+    // A "damage tracker" counts up as it takes damage; a barrier is expected to count down.
+    if (tracker.isDamageTracker) return null
+
+    return { key, tracker, path: `system.additionalresources.tracker.${key}` }
+  }
+
+  get hasBarrier() {
+    return !!this.barrierTracker
+  }
+
+  get barrierName() {
+    return this.barrierTracker?.tracker.name || 'Barrier'
+  }
+
+  /** Barrier points available before this attack. */
+  get barrierValue() {
+    const barrier = this.barrierTracker
+    if (!barrier) return 0
+    return Math.max(0, Number(barrier.tracker.value) || 0)
+  }
+
+  /**
+   * How the barrier is spread across the rolls, in roll order. Null when there is no barrier.
+   * @returns {{before: number, absorbed: number, after: number}[] | null}
+   */
+  get _barrierAllocation() {
+    if (!this.hasBarrier) return null
+    let remaining = this.barrierValue
+    return this._calculators.map(calc => {
+      const before = remaining
+      const absorbed = Math.min(remaining, Math.max(0, calc.effectiveDamage))
+      remaining -= absorbed
+      return { before, absorbed, after: remaining }
+    })
+  }
+
+  /** Barrier absorbed by the selected roll, or by all rolls in 'all' view. */
+  get barrierAbsorbed() {
+    const allocation = this._barrierAllocation
+    if (!allocation) return 0
+    if (this._viewId === 'all') return allocation.reduce((sum, a) => sum + a.absorbed, 0)
+    return allocation[this._viewId].absorbed
+  }
+
+  /** Barrier value before the selected roll (before the first roll in 'all' view). */
+  get barrierBefore() {
+    const allocation = this._barrierAllocation
+    if (!allocation) return 0
+    if (this._viewId === 'all') return allocation[0].before
+    return allocation[this._viewId].before
+  }
+
+  /** Barrier value after the selected roll (after the last roll in 'all' view). */
+  get barrierAfter() {
+    const allocation = this._barrierAllocation
+    if (!allocation) return 0
+    if (this._viewId === 'all') return allocation[allocation.length - 1].after
+    return allocation[this._viewId].after
+  }
+
+  get damageAfterBarrier() {
+    if (this._viewId === 'all') return
+    return this._calculators[this._viewId].damageAfterBarrier
+  }
+
+  /**
+   * What applying this attack does to the barrier, for every roll combined. Null if nothing is absorbed.
+   * @returns {{path: string, name: string, before: number, absorbed: number, after: number, broken: boolean,
+   *   leftover: number} | null}
+   */
+  get barrierAbsorption() {
+    const barrier = this.barrierTracker
+    const allocation = this._barrierAllocation
+    if (!barrier || !allocation) return null
+
+    const absorbed = allocation.reduce((sum, a) => sum + a.absorbed, 0)
+    if (absorbed === 0) return null
+
+    const before = allocation[0].before
+    const after = allocation[allocation.length - 1].after
+    const leftover = this._calculators.reduce((sum, calc) => sum + calc.damageAfterBarrier, 0)
+    return { path: barrier.path, name: this.barrierName, before, absorbed, after, broken: after === 0, leftover }
+  }
+
   get resourceType() {
     // if (CompositeDamageCalculator.isResourceDamageType(this._applyTo)) {
     let trackers = objectToArray(this._defender.system.additionalresources.tracker)
@@ -1158,8 +1288,26 @@ class DamageCalculator {
     }
   }
 
+  /**
+   * Frostrix fork: damage soaked by the defender's Barrier tracker before DR. The barrier is one pool shared across
+   * all rolls, filled in roll order (see CompositeDamageCalculator._barrierAllocation). 0 when there is no barrier.
+   */
+  get barrierAbsorbed() {
+    const allocation = this._parent._barrierAllocation
+    if (!allocation) return 0
+    return allocation[this._parent._calculators.indexOf(this)]?.absorbed ?? 0
+  }
+
+  /**
+   * Damage left after the barrier. Everything from DR onward (penetration, injury, blunt trauma, knockback) uses
+   * this value. Equal to effectiveDamage when there is no barrier.
+   */
+  get damageAfterBarrier() {
+    return this.effectiveDamage - this.barrierAbsorbed
+  }
+
   get penetratingDamage() {
-    return Math.max(0, this.effectiveDamage - this._parent.effectiveDR)
+    return Math.max(0, this.damageAfterBarrier - this._parent.effectiveDR)
   }
 
   /**
@@ -1192,10 +1340,10 @@ class DamageCalculator {
   }
 
   get calculatedBluntTrauma() {
-    if (this.effectiveDamage === 0 || this.penetratingDamage > 0) return 0
+    if (this.damageAfterBarrier === 0 || this.penetratingDamage > 0) return 0
     if (!bluntTraumaTypes.includes(this._parent.damageType)) return 0
-    if (this._parent.damageType === 'cr') return Math.floor(this.effectiveDamage / 5)
-    return Math.floor(this.effectiveDamage / 10)
+    if (this._parent.damageType === 'cr') return Math.floor(this.damageAfterBarrier / 5)
+    return Math.floor(this.damageAfterBarrier / 10)
   }
 
   get effectiveBluntTrauma() {
@@ -1284,9 +1432,11 @@ class DamageCalculator {
     // Damage modifier 'nkb' means no knockback
     if (this._parent._damageModifier === 'nkb') return false
 
-    if ((this._parent.damageType === 'cr' || this._parent.damageType === 'kb') && this._basicDamage > 0) return true
+    // A barrier that soaks the whole hit also stops its knockback.
+    const damage = this.barrierAbsorbed > 0 ? this.damageAfterBarrier : this._basicDamage
+    if ((this._parent.damageType === 'cr' || this._parent.damageType === 'kb') && damage > 0) return true
 
-    return this._parent.damageType === 'cut' && this._basicDamage > 0 && this.penetratingDamage === 0
+    return this._parent.damageType === 'cut' && damage > 0 && this.penetratingDamage === 0
   }
 
   /*
@@ -1350,7 +1500,7 @@ class DamageCalculator {
       // if ST or HP is less than 3, knockback is one yard per point of damage (B378)
       knockbackResistance = Math.max(knockbackResistance, 1)
       // For every full multiple of the target’s ST-2 rolled, move the target one yard away from the attacker. (B378)
-      let knockback = Math.floor(this.effectiveDamage / knockbackResistance)
+      let knockback = Math.floor(this.damageAfterBarrier / knockbackResistance)
 
       // TODO this is the default behavior; implement Powers P101 (in which knockback is calculated based on double basic damage)
       // This lets a crushing or cutting attack inflict twice as much knockback as usual. (B104)

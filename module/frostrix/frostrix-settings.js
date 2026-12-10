@@ -23,6 +23,11 @@ const getFrostrixToggles = () => [
     label: 'GURPS.settingBarBrawlPoolBars',
     hint: 'GURPS.settingHintBarBrawlPoolBars',
   },
+  {
+    key: Settings.SETTING_BARRIER_ABSORBS_DAMAGE,
+    label: 'GURPS.settingBarrierAbsorbsDamage',
+    hint: 'GURPS.settingHintBarrierAbsorbsDamage',
+  },
 ]
 
 export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApplicationMixin(

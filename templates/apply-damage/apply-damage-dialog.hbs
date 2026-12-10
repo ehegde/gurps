@@ -229,6 +229,16 @@
               <div class='pdflink'>B398</div>
             </div>
 
+            {{!-- Frostrix fork: only shown when the target has a Barrier tracker --}}
+            {{#if CALC.targetHasBarrier}}
+              <div class='gurps-3col gurps-checkbox-col'>
+                <div><input id='tactical-barrier' type='checkbox' value='barrier' {{checked CALC.useBarrier}}></div>
+                <div><label for='tactical-barrier'>&nbsp;{{localize "GURPS.addUseBarrier" barrier=CALC.barrierName}}</label>
+                </div>
+                <div></div>
+              </div>
+            {{/if}}
+
             <h4>{{localize "GURPS.addSpecialCombatSituations"}}</h4>
             <div class='gurps-3col gurps-checkbox-col'>
               <div><input id='specials-range12D' type='checkbox' value='range12D' {{checked
@@ -396,6 +406,10 @@
             {{#if (eq CALC.viewId "all")}}
               <div class='overflowy'>
                 <aside>Select a damage roll at the top of this window to see its calculation.</aside>
+                {{#if CALC.hasBarrier}}
+                  <aside>{{localize "GURPS.addBarrierAllRolls" barrier=CALC.barrierName absorbed=CALC.barrierAbsorbed
+                    before=CALC.barrierBefore after=CALC.barrierAfter}}</aside>
+                {{/if}}
                 <!-- CALC.pointsToApply -->
                 <div style='display: inline-flex; flex-flow: row wrap; max-width: 250px;'>
                   {{#each CALC.calculators}}
@@ -438,6 +452,18 @@
                   </div>
                 {{/if}}
 
+                {{!-- Frostrix fork: Barrier soaks damage 1:1 before DR --}}
+                {{#if CALC.hasBarrier}}
+                  <div name='result-barrier'>{{CALC.barrierName}}</div>
+                  <div name='result-barrier'>&minus;{{CALC.barrierAbsorbed}}</div>
+                  <div name='result-barrier'>{{localize "GURPS.addBarrierAbsorbed" before=CALC.barrierBefore
+                    after=CALC.barrierAfter}}</div>
+
+                  <div name='result-barrier'>{{localize "GURPS.addAfterBarrier"}}</div>
+                  <div name='result-barrier'>{{CALC.damageAfterBarrier}}</div>
+                  <div name='result-barrier'>= {{CALC.effectiveDamage}} &minus; {{CALC.barrierAbsorbed}}</div>
+                {{/if}}
+
                 <div id='result-dr'>{{localize "GURPS.hitLocationDR"}}</div>
                 <div>{{CALC.DR}}</div>
                 <div>{{CALC.hitLocation}}{{#unless (eq CALC.userEnteredDR null)}}
@@ -467,7 +493,7 @@
 
             <div id='result-penetrating'>{{localize "GURPS.addPenetrating"}}</div>
             <div>{{CALC.penetratingDamage}}</div>
-            <div>= {{CALC.effectiveDamage}} &minus; {{CALC.effectiveDR}}</div>
+            <div>= {{CALC.damageAfterBarrier}} &minus; {{CALC.effectiveDR}}</div>
 
             <div>{{localize "GURPS.modifier"}}</div>
             <div>×{{fractionalize CALC.totalWoundingModifier 2}}</div>

@@ -1,12 +1,31 @@
 <div class='gga-chat-message'>
-  <div class='prefix'>
-    ...
-    {{localize 'GURPS.chatDamageResultStart' defender=defender injury=injury}}
-    {{pluralize 'point' injury}}
-    {{localize 'GURPS.chatDamageResultMiddle' type=type}}{{#if
-      (and (ne 'User Entered' location) (ne 'Large-Area' location) (defined location))
-    }} {{localize 'GURPS.chatDamageResultEnd' location=location}}{{/if}}.
-  </div>
+  {{#if barrier}}
+    {{!-- Frostrix fork: what the defender's Barrier soaked before DR --}}
+    <div class='prefix'>
+      ...
+      {{localize 'GURPS.chatBarrierAbsorbs' defender=defender barrier=barrier.name}}
+      {{#if barrierAbsorbedAll}}{{localize 'GURPS.chatBarrierAll'}}{{/if}}
+      {{barrier.absorbed}}
+      {{pluralize 'point' barrier.absorbed}}
+      {{localize 'GURPS.chatBarrierOfDamage'}}
+      ({{barrier.before}} &rarr; {{barrier.after}}){{#if barrier.broken}}, {{localize 'GURPS.chatBarrierBroken'}}{{/if}}.
+      {{#unless barrierAbsorbedAll}}
+        {{barrier.leftover}}
+        {{pluralize 'point' barrier.leftover}}
+        {{localize 'GURPS.chatBarrierGetsThrough'}}
+      {{/unless}}
+    </div>
+  {{/if}}
+  {{#unless barrierAbsorbedAll}}
+    <div class='prefix'>
+      ...
+      {{localize 'GURPS.chatDamageResultStart' defender=defender injury=injury}}
+      {{pluralize 'point' injury}}
+      {{localize 'GURPS.chatDamageResultMiddle' type=type}}{{#if
+        (and (ne 'User Entered' location) (ne 'Large-Area' location) (defined location))
+      }} {{localize 'GURPS.chatDamageResultEnd' location=location}}{{/if}}.
+    </div>
+  {{/unless}}
   {{#if resultsTable}}
     <div class='collapsible-wrapper'>
       <input id='collapsible-{{id}}' class='toggle offscreen-only' type='checkbox' {{showTheMath}} />

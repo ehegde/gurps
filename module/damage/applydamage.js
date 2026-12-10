@@ -246,6 +246,9 @@ export default class ApplyDamageDialog extends Application {
       .find('#tactical-blunttrauma')
       .click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useBluntTrauma'))
 
+    // Frostrix fork: barrier absorbs damage first
+    html.find('#tactical-barrier').click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useBarrier'))
+
     // use hit location wounding modifiers rules
     html
       .find('#tactical-locationmodifier')
@@ -743,14 +746,15 @@ export default class ApplyDamageDialog extends Application {
    * @param {boolean} publicly - if true, display to everyone; else display to GM and owner.
    */
   async submitInjuryApply(ev, keepOpen, publicly) {
-    let injury = this._calculator.pointsToApply
-
     let dialog = $(ev.currentTarget).parents('.gga-app')
     let results = $(dialog).find('.results-table')
     let clone = results.clone().html()
 
     for (let index = 0; index < this.timesToApply; index++) {
-      await this.resolveInjury(keepOpen, injury, publicly, clone)
+      // Recalculate on every repeat: the barrier (if any) is lower after each hit, so later hits may get through.
+      let injury = this._calculator.pointsToApply
+      let barrier = this._calculator.barrierAbsorption
+      await this.resolveInjury(keepOpen, injury, publicly, clone, barrier)
     }
   }
 
@@ -761,7 +765,7 @@ export default class ApplyDamageDialog extends Application {
    * @param {String} type - a valid damage type (including resources)
    * @param {boolean} publicly - if true, display to everyone; else display to GM and owner.
    */
-  async resolveInjury(keepOpen, injury, publicly, results = null) {
+  async resolveInjury(keepOpen, injury, publicly, results = null, barrier = null) {
     let [resource, path] = this._calculator.resource
 
     if (!resource || !path) {
@@ -781,12 +785,17 @@ export default class ApplyDamageDialog extends Application {
       location: this._calculator.resourceType === 'HP' ? this._calculator.hitLocation : null,
       type: this._calculator.resourceType,
       resultsTable: results,
+      barrier: barrier,
+      // When the barrier soaked the whole attack, the chat skips the "injures X for 0 points" sentence.
+      barrierAbsorbedAll: !!barrier && barrier.leftover === 0,
     }
 
     let newValue = resource.isDamageTracker ? resource.value + injury : resource.value - injury
 
     let update = {}
     update[`${path}.value`] = newValue
+    // Frostrix fork: drain the barrier in the same update, so HP and barrier change together.
+    if (barrier) update[`${barrier.path}.value`] = barrier.after
     await this.actor.update(update)
 
     this._renderTemplate('chat-damage-results.hbs', data).then(html => {

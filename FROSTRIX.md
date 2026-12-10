@@ -9,6 +9,8 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - A GCS import stops with an error, before changing the actor, if a custom pool attribute has no matching Resource Tracker template.
 - A GCS import sets up Bar Brawl token bars for HP, FP and every mapped pool, with a shared position, visibility and label style.
 - The Resource Tracker Manager has Bar Min and Bar Max color pickers that set the colors of a tracker's Bar Brawl bar.
+- In the Apply Damage Dialog, a target's Barrier tracker (alias `barrier`) absorbs incoming damage of any type 1:1 before DR and wounding modifiers, and only the leftover damage reaches HP; the Calculation & Results table and the chat message show what the barrier absorbed.
+- The Apply Damage Dialog has a "Barrier absorbs damage first" checkbox under Tactical Rules for targets with a barrier, defaulting to the Frostrix Fork setting.
 - A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
@@ -39,6 +41,20 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
    - Auto-deduct FP on successful spell cast
    - GCS Import: Map custom pool attributes to Resource Trackers
    - GCS Import: Add Bar Brawl bars for mapped pools
+   - Damage: Barrier absorbs damage first (default)
+
+### Barrier damage
+
+Any actor with a Resource Tracker whose alias is `barrier` gets barrier handling in the Apply Damage Dialog. The template's "Use as Damage Type" box is not required for this; it only adds Barrier to the damage type and "apply to" lists.
+
+- For these targets, the dialog's **Tactical Rules** section shows a **"Barrier absorbs damage first"** checkbox. Uncheck it to ignore the barrier for that attack.
+- The Frostrix Fork setting only sets whether that checkbox starts checked. With the setting off, the checkbox starts unchecked, but you can still check it per attack.
+
+- Damage is taken off the barrier first, after range (1/2D), shotgun and explosion adjustments but before DR, armor divisors and wounding modifiers.
+- Leftover damage goes through DR and wounding as normal. Example: 9 imp against 5 Barrier and DR 3 leaves 4 imp, which does (4 − 3) × 2 = 2 HP.
+- Several rolls in one dialog share the barrier in roll order. "Apply multiple times" recalculates after each hit, so the barrier drains across the repeats.
+- The **Directly Apply** box at the top of the dialog skips the barrier, as it skips DR.
+- Damage typed or applied as Barrier goes straight to the barrier with no extra absorption step.
 
 ### GCS character sheets
 
