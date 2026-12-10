@@ -23,9 +23,26 @@ const getFrostrixGroups = () => [
   },
   {
     legend: 'GURPS.frostrixGroupDamage',
-    settings: [Settings.SETTING_BARRIER_ABSORBS_DAMAGE],
+    settings: [Settings.SETTING_BARRIER_ABSORBS_DAMAGE, Settings.SETTING_FROSTRIX_BLUNT_TRAUMA],
   },
 ]
+
+/**
+ * One-time step per world: turn off the built-in "Damage: Blunt Trauma" setting, which the fork replaces with
+ * FROSTRIX Blunt Trauma. Changing that setting's default only helps worlds that never saved it, so a world that
+ * already has it stored as on is switched off once here. After that the GM's choice is left alone, so it can be
+ * turned back on in the main GURPS settings. Only a GM can write world settings.
+ */
+Hooks.once('ready', async () => {
+  if (!game.user?.isGM) return
+  if (game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_FROSTRIX_BUILTIN_BT_OFF_DONE)) return
+
+  if (game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_BLUNT_TRAUMA)) {
+    await game.settings.set(Settings.SYSTEM_NAME, Settings.SETTING_BLUNT_TRAUMA, false)
+    console.log('GURPS | Frostrix fork: turned off the built-in Blunt Trauma setting (one-time)')
+  }
+  await game.settings.set(Settings.SYSTEM_NAME, Settings.SETTING_FROSTRIX_BUILTIN_BT_OFF_DONE, true)
+})
 
 export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.api.ApplicationV2

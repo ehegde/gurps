@@ -920,6 +920,29 @@ export class CompositeDamageCalculator {
     this._useBarrier = !!value
   }
 
+  // --- Frostrix fork: FROSTRIX Blunt Trauma ---
+
+  /** The "FROSTRIX Blunt Trauma" checkbox in the dialog; starts from the Frostrix Fork setting. */
+  get useFrostrixBluntTrauma() {
+    if (this._useFrostrixBluntTrauma === undefined)
+      this._useFrostrixBluntTrauma = !!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_FROSTRIX_BLUNT_TRAUMA)
+    return this._useFrostrixBluntTrauma
+  }
+
+  set useFrostrixBluntTrauma(value) {
+    this._useFrostrixBluntTrauma = !!value
+  }
+
+  get frostrixBluntTrauma() {
+    if (this._viewId === 'all') return
+    return this._calculators[this._viewId].frostrixBluntTrauma
+  }
+
+  get isFrostrixBluntTraumaInjury() {
+    if (this._viewId === 'all') return
+    return this._calculators[this._viewId].isFrostrixBluntTraumaInjury
+  }
+
   _findBarrierTracker() {
     const isBarrier = alias => String(alias ?? '').trim().toLowerCase() === 'barrier'
     if (isBarrier(this._applyTo)) return null
@@ -1353,8 +1376,29 @@ class DamageCalculator {
   /**
    * This is the damage to apply before applying any maximum based on Location.
    */
+  /**
+   * Frostrix fork blunt trauma, separate from the built-in rule above: when DR fully blocks a crushing hit, the target
+   * still loses 1 HP per full 5 points of the damage that reached DR. Uses the damage left after the barrier, and
+   * does not apply when the barrier (not DR) stopped the hit. No wounding or armor-flexibility modifiers.
+   */
+  get frostrixBluntTrauma() {
+    if (!this.isFrostrixBluntTraumaInjury) return 0
+    return Math.floor(this.damageAfterBarrier / 5)
+  }
+
+  /** True when the FROSTRIX Blunt Trauma rule applies to this roll and does at least 1 HP. */
+  get isFrostrixBluntTraumaInjury() {
+    if (!this._parent.useFrostrixBluntTrauma) return false
+    if (this._parent.damageType !== 'cr') return false
+    // DR has to be what stopped the hit: something reached DR, and none of it got through.
+    if (this.damageAfterBarrier <= 0 || this.penetratingDamage > 0) return false
+    return Math.floor(this.damageAfterBarrier / 5) > 0
+  }
+
   get unmodifiedPointsToApply() {
     let injury = this.injury
+    // Frostrix fork: takes priority over the built-in blunt trauma, so the two never stack.
+    if (injury === 0 && this.isFrostrixBluntTraumaInjury) return this.frostrixBluntTrauma
     let pointsToApply =
       injury === 0
         ? this._parent.isFlexibleArmor && this._parent.useBluntTrauma
@@ -1537,7 +1581,12 @@ class DamageCalculator {
 
   get isBluntTraumaInjury() {
     return (
-      this.injury === 0 && this._parent.isFlexibleArmor && this._parent.useBluntTrauma && this.effectiveBluntTrauma > 0
+      this.injury === 0 &&
+      this._parent.isFlexibleArmor &&
+      this._parent.useBluntTrauma &&
+      this.effectiveBluntTrauma > 0 &&
+      // Frostrix fork: when FROSTRIX Blunt Trauma applies it is used instead, so don't show this row too.
+      !this.isFrostrixBluntTraumaInjury
     )
   }
 

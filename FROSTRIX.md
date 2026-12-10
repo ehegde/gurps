@@ -11,6 +11,8 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The Resource Tracker Manager has Bar Min and Bar Max color pickers that set the colors of a tracker's Bar Brawl bar.
 - In the Apply Damage Dialog, a target's Barrier tracker (alias `barrier`) absorbs incoming damage of any type 1:1 before DR and wounding modifiers, and only the leftover damage reaches HP; the Calculation & Results table and the chat message show what the barrier absorbed.
 - The Apply Damage Dialog has a "Barrier absorbs damage first" checkbox under Tactical Rules for targets with a barrier, defaulting to the Frostrix Fork setting.
+- A "FROSTRIX Blunt Trauma" rule makes a crushing hit that DR fully blocks still do 1 HP per full 5 points of damage, with its own Tactical Rules checkbox and Frostrix Fork setting (on by default).
+- The built-in Blunt Trauma setting defaults to off, and is switched off once in existing worlds the first time a GM loads them.
 - A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
@@ -40,7 +42,23 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
    - **Spells:** Auto-deduct FP on successful cast
    - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools
-   - **Damage:** Barrier absorbs damage first (default)
+   - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
+6. The built-in **Damage: Blunt Trauma** setting is turned off automatically the first time a GM loads the world with this fork. After that it's left as you set it, so you can turn it back on in **Game Settings → GURPS 4e Game Aid (Unofficial)** if you want both rules available.
+
+### FROSTRIX Blunt Trauma
+
+Applies only to **crushing (cr)** damage that DR fully blocks. The target loses 1 HP per full 5 points of the damage that reached DR, with no wounding modifiers:
+
+| DR | Attack | HP lost |
+|---|---|---|
+| 7 | 4 cr | 0 (under 5) |
+| 7 | 5 cr | 1 |
+| 11 | 10 cr | 2 |
+| 7 | 10 cr | 3, normal injury; DR didn't block it |
+| 7 | 5 imp | 0; not crushing |
+
+- If the barrier absorbs the whole hit, the rule doesn't apply. If part of the hit gets past the barrier and DR blocks the rest, the rule uses the part that reached DR.
+- It's separate from the built-in Blunt Trauma rule. If both would apply to the same hit, only FROSTRIX Blunt Trauma is used.
 
 ### Barrier damage
 

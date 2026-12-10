@@ -246,6 +246,11 @@ export default class ApplyDamageDialog extends Application {
       .find('#tactical-blunttrauma')
       .click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useBluntTrauma'))
 
+    // Frostrix fork: FROSTRIX Blunt Trauma
+    html
+      .find('#tactical-frostrix-blunttrauma')
+      .click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useFrostrixBluntTrauma'))
+
     // Frostrix fork: barrier absorbs damage first
     html.find('#tactical-barrier').click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useBarrier'))
 

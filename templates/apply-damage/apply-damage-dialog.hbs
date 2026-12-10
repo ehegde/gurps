@@ -229,6 +229,15 @@
               <div class='pdflink'>B398</div>
             </div>
 
+            {{!-- Frostrix fork: separate from the built-in Blunt Trauma above --}}
+            <div class='gurps-3col gurps-checkbox-col'>
+              <div><input id='tactical-frostrix-blunttrauma' type='checkbox' value='frostrix-blunttrauma' {{checked
+                CALC.useFrostrixBluntTrauma}}></div>
+              <div><label for='tactical-frostrix-blunttrauma'>&nbsp;{{localize "GURPS.addFrostrixBluntTrauma"}}</label>
+              </div>
+              <div></div>
+            </div>
+
             {{!-- Frostrix fork: only shown when the target has a Barrier tracker --}}
             {{#if CALC.targetHasBarrier}}
               <div class='gurps-3col gurps-checkbox-col'>
@@ -535,6 +544,12 @@
               <div>{{CALC.effectiveBluntTrauma}}</div>
               <div><span>= {{CALC.effectiveDamage}} ({{CALC.damageType}}) &divide; {{#if (eq CALC.damageType
 								'cr')}}5{{else}}10{{/if}} <span class="pdflink">B379</span></span></div>
+            {{/if}}
+
+            {{#if CALC.isFrostrixBluntTraumaInjury}}
+              <div>{{localize "GURPS.addFrostrixBluntTrauma"}}</div>
+              <div>{{CALC.frostrixBluntTrauma}}</div>
+              <div>{{localize "GURPS.addFrostrixBluntTraumaMath" damage=CALC.damageAfterBarrier}}</div>
             {{/if}}
 
             {{#if CALC.isInjuryReducedByLocation}}
