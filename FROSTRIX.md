@@ -77,10 +77,30 @@ Any actor with a Resource Tracker whose alias is `barrier` gets barrier handling
 
 1. In GCS, open the sheet's **Attributes** settings and add each custom resource as an attribute of type **Pool**.
 2. Set the attribute's **ID** to the same value as the Resource Tracker template's Alias (`energy`, `barrier`).
-3. Give it a name (e.g. `Energy`, full name `Energy Reserve`) and a base value or formula for its maximum.
+3. Give it a name and a base value or formula for its maximum.
 4. Save the `.gcs` file and import it in Foundry.
 
 If a sheet has a pool attribute with no matching template, the import stops and lists the missing pools. Add the template or turn off pool mapping in Frostrix Fork Settings, then import again.
+
+#### Energy attribute
+
+Enter these values when adding the Energy attribute (step 1 above):
+
+| Field | Value |
+|---|---|
+| ID | `energy` |
+| Attribute Type | Pool |
+| Placement | Automatic |
+| Short Name | `Energy` |
+| Full Name | `Energy` |
+| Base Value | `$ht` (starts equal to the character's HT) |
+| Cost per Point | `3` |
+| SM Reduction | `0%` |
+| Counts up from its value | unchecked |
+
+The ID must be exactly `energy` so it matches the Energy Resource Tracker template's Alias. Leave **Counts up from its value** unchecked: Energy is spent down from its maximum, and the import reads GCS's current value as what's left.
+
+Raise or lower a character's Energy on their sheet in GCS. Each level above HT costs 3 points. The import brings over the new maximum and current value.
 
 ## Local development
 
