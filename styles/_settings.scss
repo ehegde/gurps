@@ -150,3 +150,39 @@
     }
   }
 }
+
+// Frostrix Fork Settings: the same rows as the plain settings above, grouped into one fieldset per feature area.
+// The shading rules above only reach direct children of .settings-list, so each fieldset shades its own rows.
+.gga .gga-frostrix-settings {
+  .settings-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .gga-frostrix-intro {
+    margin: 0 0 0.5rem;
+    padding: 0;
+  }
+
+  fieldset {
+    margin: 0 0 0.75rem;
+    padding: 0.25rem 0.5rem 0.5rem;
+  }
+
+  legend {
+    font-weight: bold;
+    padding: 0 0.25rem;
+  }
+
+  fieldset > .form-group label {
+    font-weight: bold;
+  }
+}
+
+.theme-light .gga-frostrix-settings fieldset > .form-group:nth-of-type(odd) {
+  background-color: rgb(0, 0, 0, 5%);
+}
+
+.theme-dark .gga-frostrix-settings fieldset > .form-group:nth-of-type(odd) {
+  background-color: rgb(255, 255, 255, 5%);
+}

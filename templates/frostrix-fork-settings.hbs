@@ -1,12 +1,17 @@
-<div>
-  <div>{{localize 'GURPS.settingHintFrostrixForkSettings'}}</div>
-  <hr />
-  {{#each toggles}}
-    <div class='form-group'>
-      <label>{{localize this.label}}</label>
-      <input type='checkbox' name='{{this.key}}' {{checked this.value}} />
-      <p class='hint'>{{localize this.hint}}</p>
-    </div>
-  {{/each}}
-  <button type='submit'><i class='fa-solid fa-save'></i><span>{{localize 'GURPS.update'}}</span></button>
+<div class='gga-settings gga-frostrix-settings'>
+  <section class='settings-list scrollable'>
+    <p class='hint gga-frostrix-intro'>{{intro}}</p>
+    {{#each groups as |group|}}
+      <fieldset>
+        <legend>{{group.legend}}</legend>
+        {{#each group.entries as |entry|}}
+          {{formGroup entry.field value=entry.value rootId=@root.rootId}}
+        {{/each}}
+      </fieldset>
+    {{/each}}
+  </section>
+
+  <footer class='form-footer'>
+    <button type='submit'><i class='fa-solid fa-floppy-disk' inert></i> {{localize 'SETTINGS.Save'}}</button>
+  </footer>
 </div>

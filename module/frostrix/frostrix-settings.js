@@ -4,29 +4,26 @@ import * as Settings from '../../lib/miscellaneous-settings.js'
  * Settings dialog for features added by the Frostrix fork.
  * Opened from Game Settings > GURPS 4e Game Aid > "Frostrix Fork Settings".
  * Each toggle is stored as its own hidden world Boolean setting (config: false).
+ *
+ * Uses the same layout as the system's Combat Settings dialog (templates/settings.hbs and
+ * styles/_settings.scss): one row per setting with the checkbox on the right, the hint below and
+ * alternating shading, grouped into fieldsets by feature area.
  */
+
 // Built lazily: miscellaneous-settings.js imports this file, so its constants are not yet initialized when this
 // module is first evaluated. Reading them inside a function defers access until the dialog is used.
-const getFrostrixToggles = () => [
+const getFrostrixGroups = () => [
   {
-    key: Settings.SETTING_AUTO_DEDUCT_SPELL_FP,
-    label: 'GURPS.settingAutoDeductSpellFP',
-    hint: 'GURPS.settingHintAutoDeductSpellFP',
+    legend: 'GURPS.frostrixGroupSpells',
+    settings: [Settings.SETTING_AUTO_DEDUCT_SPELL_FP],
   },
   {
-    key: Settings.SETTING_IMPORT_POOL_TRACKERS,
-    label: 'GURPS.settingImportPoolTrackers',
-    hint: 'GURPS.settingHintImportPoolTrackers',
+    legend: 'GURPS.frostrixGroupGcsImport',
+    settings: [Settings.SETTING_IMPORT_POOL_TRACKERS, Settings.SETTING_BARBRAWL_POOL_BARS],
   },
   {
-    key: Settings.SETTING_BARBRAWL_POOL_BARS,
-    label: 'GURPS.settingBarBrawlPoolBars',
-    hint: 'GURPS.settingHintBarBrawlPoolBars',
-  },
-  {
-    key: Settings.SETTING_BARRIER_ABSORBS_DAMAGE,
-    label: 'GURPS.settingBarrierAbsorbsDamage',
-    hint: 'GURPS.settingHintBarrierAbsorbsDamage',
+    legend: 'GURPS.frostrixGroupDamage',
+    settings: [Settings.SETTING_BARRIER_ABSORBS_DAMAGE],
   },
 ]
 
@@ -36,8 +33,9 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
   static DEFAULT_OPTIONS = {
     tag: 'form',
     id: 'frostrix-fork-settings',
-    window: { title: 'GURPS.settingFrostrixForkSettings' },
-    position: { width: 480 },
+    classes: ['gga', 'standard-form'],
+    window: { title: 'GURPS.settingFrostrixForkSettings', icon: 'fa-solid fa-snowflake', resizable: true },
+    position: { width: 600, height: 'auto' },
     form: {
       handler: FrostrixForkSettings.#onSubmit,
       closeOnSubmit: true,
@@ -45,23 +43,39 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
   }
 
   static PARTS = {
-    main: { template: 'systems/gurps/templates/frostrix-fork-settings.hbs' },
+    main: {
+      scrollable: ['settings-list'],
+      template: 'systems/gurps/templates/frostrix-fork-settings.hbs',
+    },
   }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options)
+
+    const groups = getFrostrixGroups().map(group => ({
+      legend: game.i18n.localize(group.legend),
+      entries: group.settings.map(key => {
+        const config = game.settings.settings.get(`${Settings.SYSTEM_NAME}.${key}`)
+        const field = new foundry.data.fields.BooleanField({ initial: config?.default ?? false })
+        field.name = key
+        field.label = game.i18n.localize(config?.name ?? key)
+        field.hint = game.i18n.localize(config?.hint ?? '')
+        return { field, value: !!game.settings.get(Settings.SYSTEM_NAME, key) }
+      }),
+    }))
+
     return foundry.utils.mergeObject(context, {
-      toggles: getFrostrixToggles().map(t => ({
-        ...t,
-        value: !!game.settings.get(Settings.SYSTEM_NAME, t.key),
-      })),
+      intro: game.i18n.localize('GURPS.settingHintFrostrixForkSettings'),
+      groups,
     })
   }
 
   static async #onSubmit(_event, _form, formData) {
     const data = formData.object
-    for (const t of getFrostrixToggles()) {
-      await game.settings.set(Settings.SYSTEM_NAME, t.key, !!data[t.key])
+    for (const group of getFrostrixGroups()) {
+      for (const key of group.settings) {
+        await game.settings.set(Settings.SYSTEM_NAME, key, !!data[key])
+      }
     }
   }
 }

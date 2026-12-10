@@ -38,10 +38,9 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 3. Optionally set **Bar Min** (empty) and **Bar Max** (full) colors for each template. These colors are used for the bar the next time a character is imported.
 4. Click **Update**.
 5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
-   - Auto-deduct FP on successful spell cast
-   - GCS Import: Map custom pool attributes to Resource Trackers
-   - GCS Import: Add Bar Brawl bars for mapped pools
-   - Damage: Barrier absorbs damage first (default)
+   - **Spells:** Auto-deduct FP on successful cast
+   - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools
+   - **Damage:** Barrier absorbs damage first (default)
 
 ### Barrier damage
 
