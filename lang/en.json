@@ -1293,6 +1293,8 @@
     "frostrixGroupGcsImport": "GCS Import",
     "frostrixGroupDamage": "Damage",
     "frostrixGroupNight": "Night",
+    "settingSpellLevelFromNotes": "Use (RSL #) in spell notes as the spell's level",
+    "settingHintSpellLevelFromNotes": "GCS gives spells with no points level 0, so they can't be rolled. If such a spell's notes contain \"(RSL 14)\", the import uses 14 as its level. Spells GCS already gave a level keep it. Re-import the character after changing this.",
     "settingNightEnergy": "Double Energy at night",
     "settingHintNightEnergy": "When a scene's darkness reaches the threshold below, tokens on it with an Energy tracker (alias \"energy\") have their max Energy doubled and their Energy filled. Tokens placed while it's dark get the same. When the scene gets lighter again, max Energy goes back to its original value and current Energy is halved, rounded down.",
     "nightEnergyChatSpeaker": "Night Energy",

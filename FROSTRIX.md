@@ -16,6 +16,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - At night (scene darkness at or above a configurable threshold, default 1), tokens with an Energy tracker have their max Energy doubled and filled; when the scene gets lighter, the original max is restored and current Energy is halved, rounded down.
 - A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
 - Attack and spell roll chat messages show the names of the tokens the roller is targeting, in red.
+- A GCS import uses `(RSL #)` in a spell's notes as its level when GCS gave it level 0, so free spells can be rolled.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
 - GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
@@ -43,7 +44,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 4. Click **Update**.
 5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
    - **Spells:** Auto-deduct FP on successful cast
-   - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools
+   - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools; Use (RSL #) in spell notes as the spell's level
    - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
    - **Night:** Double Energy at night; Night darkness threshold (default 1)
 6. The built-in **Damage: Blunt Trauma** setting is turned off automatically the first time a GM loads the world with this fork. After that it's left as you set it, so you can turn it back on in **Game Settings → GURPS 4e Game Aid (Unofficial)** if you want both rules available.
@@ -101,6 +102,15 @@ Any actor with a Resource Tracker whose alias is `barrier` gets barrier handling
 4. Save the `.gcs` file and import it in Foundry.
 
 If a sheet has a pool attribute with no matching template, the import stops and lists the missing pools. Add the template or turn off pool mapping in Frostrix Fork Settings, then import again.
+
+#### Free spells: `(RSL #)` in notes
+
+GCS gives a spell with no points level 0, so Foundry can't roll it. For spells you get for free, put the level in the spell's notes in GCS, e.g. `(RSL 14)`. On import, that number becomes the spell's level. The SL column becomes rollable, and the spell rolls, deducts FP and shows targets like any other spell.
+
+- Only spells GCS gave level 0 are changed. A spell with points keeps the level GCS calculated, even if its notes have `(RSL #)`.
+- Upper or lower case and extra spaces are fine: `(rsl 14)` and `( RSL 14 )` both work.
+- The level is set on import, so re-import after adding or changing the note. Editing the note in Foundry doesn't change the level.
+- Turn it off with "Use (RSL #) in spell notes as the spell's level" under GCS Import in Frostrix Fork Settings.
 
 #### Energy attribute
 

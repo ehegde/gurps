@@ -21,7 +21,11 @@ const getFrostrixGroups = () => [
   },
   {
     legend: 'GURPS.frostrixGroupGcsImport',
-    settings: [Settings.SETTING_IMPORT_POOL_TRACKERS, Settings.SETTING_BARBRAWL_POOL_BARS],
+    settings: [
+      Settings.SETTING_IMPORT_POOL_TRACKERS,
+      Settings.SETTING_BARBRAWL_POOL_BARS,
+      Settings.SETTING_SPELL_LEVEL_FROM_NOTES,
+    ],
   },
   {
     legend: 'GURPS.frostrixGroupDamage',

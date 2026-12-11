@@ -1998,6 +1998,18 @@ export class ActorImporter {
       s.casttime = i.casting_time || ''
       s.import = i.calc?.level || 0
       s.level = s.import
+
+      // Frostrix fork: GCS gives a spell with no points level 0, so it can't be rolled. If its notes say
+      // "(RSL 14)", use 14 as the spell's level instead. A level GCS did calculate is left alone.
+      if (!s.import && game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_SPELL_LEVEL_FROM_NOTES)) {
+        const match = String(s.notes ?? '').match(/\(\s*RSL\s*(\d+)\s*\)/i)
+        if (match) {
+          s.import = parseInt(match[1])
+          s.level = s.import
+          // GCS marks unusable spells with "-", which the sheet shows instead of the level.
+          if (s.relativelevel === '-') s.relativelevel = ''
+        }
+      }
     }
 
     s = this._substituteItemReplacements(s, i)
