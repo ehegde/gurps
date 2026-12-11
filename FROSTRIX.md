@@ -13,6 +13,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The Apply Damage Dialog has a "Barrier absorbs damage first" checkbox under Tactical Rules for targets with a barrier, defaulting to the Frostrix Fork setting.
 - A "FROSTRIX Blunt Trauma" rule makes a crushing hit that DR fully blocks still do 1 HP per full 5 points of damage, with its own Tactical Rules checkbox and Frostrix Fork setting (on by default).
 - The built-in Blunt Trauma setting defaults to off, and is switched off once in existing worlds the first time a GM loads them.
+- At night (scene darkness at or above a configurable threshold, default 1), tokens with an Energy tracker have their max Energy doubled and filled; when the scene gets lighter, the original max is restored and current Energy is halved, rounded down.
 - A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
@@ -43,6 +44,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
    - **Spells:** Auto-deduct FP on successful cast
    - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools
    - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
+   - **Night:** Double Energy at night; Night darkness threshold (default 1)
 6. The built-in **Damage: Blunt Trauma** setting is turned off automatically the first time a GM loads the world with this fork. After that it's left as you set it, so you can turn it back on in **Game Settings → GURPS 4e Game Aid (Unofficial)** if you want both rules available.
 
 ### FROSTRIX Blunt Trauma
@@ -59,6 +61,23 @@ Applies only to **crushing (cr)** damage that DR fully blocks. The target loses 
 
 - If the barrier absorbs the whole hit, the rule doesn't apply. If part of the hit gets past the barrier and DR blocks the rest, the rule uses the part that reached DR.
 - It's separate from the built-in Blunt Trauma rule. If both would apply to the same hit, only FROSTRIX Blunt Trauma is used.
+
+### Night Energy
+
+A scene counts as night when its darkness level is at or above **Night darkness threshold** in Frostrix Fork Settings. The default is 1, the full darkness set by the **Transition to Darkness** button.
+
+- **When a scene turns to night:** every token on it with an Energy tracker (alias `energy`) gets its max Energy doubled and its current Energy filled to that max. Tokens placed on a dark scene get the same.
+- **When the scene drops below the threshold:** the token's original max Energy is restored and its current Energy is halved, rounded down. Example: Energy 3/3 becomes 6/6 at night; after spending 1 it's 5/6; at daybreak it's 2/3.
+- **Unlinked tokens** (one NPC actor placed several times) are each doubled and restored on their own.
+- **Linked tokens** (usually PCs) share the character's Energy, so it's doubled once and stays doubled until none of that character's tokens are on a dark scene.
+- **Changing the settings:** turning the feature off or changing the threshold re-checks every scene. Turning it off restores any doubled tokens.
+- **Loading the world:** every scene is checked against its saved darkness when the GM logs in, so tokens on a scene saved as dark are doubled, and doubled tokens on a light scene are restored.
+- **Chat:** nightfall and daybreak each post two messages from "Night Energy":
+  - **Public:** only that the effect happened, e.g. "Night falls on Jungle. Energy surges."
+  - **GM only:** each changed token's Energy before and after, e.g. `Varia Strix: 2/3 → 6/6`.
+  - A token placed at night gets only the GM message, so players don't learn a token was placed.
+  - Nothing is posted if no token changed.
+- **Re-importing from GCS at night:** the GCS values replace the doubled max. The token is still marked as doubled, so it won't be doubled again until the next nightfall, and daybreak restores the saved original max.
 
 ### Barrier damage
 

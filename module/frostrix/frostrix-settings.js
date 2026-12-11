@@ -1,4 +1,6 @@
 import * as Settings from '../../lib/miscellaneous-settings.js'
+// Registers the Night Energy hooks. Loaded here because miscellaneous-settings.js already imports this file.
+import './night-energy.js'
 
 /**
  * Settings dialog for features added by the Frostrix fork.
@@ -24,6 +26,10 @@ const getFrostrixGroups = () => [
   {
     legend: 'GURPS.frostrixGroupDamage',
     settings: [Settings.SETTING_BARRIER_ABSORBS_DAMAGE, Settings.SETTING_FROSTRIX_BLUNT_TRAUMA],
+  },
+  {
+    legend: 'GURPS.frostrixGroupNight',
+    settings: [Settings.SETTING_NIGHT_ENERGY, Settings.SETTING_NIGHT_ENERGY_THRESHOLD],
   },
 ]
 
@@ -73,11 +79,18 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
       legend: game.i18n.localize(group.legend),
       entries: group.settings.map(key => {
         const config = game.settings.settings.get(`${Settings.SYSTEM_NAME}.${key}`)
-        const field = new foundry.data.fields.BooleanField({ initial: config?.default ?? false })
+        const value = game.settings.get(Settings.SYSTEM_NAME, key)
+        let field
+        if (config?.type === Number) {
+          const { min, max, step } = config.range ?? {}
+          field = new foundry.data.fields.NumberField({ required: true, initial: config.default, min, max, step })
+        } else {
+          field = new foundry.data.fields.BooleanField({ initial: config?.default ?? false })
+        }
         field.name = key
         field.label = game.i18n.localize(config?.name ?? key)
         field.hint = game.i18n.localize(config?.hint ?? '')
-        return { field, value: !!game.settings.get(Settings.SYSTEM_NAME, key) }
+        return { field, value: config?.type === Number ? value : !!value }
       }),
     }))
 
@@ -91,7 +104,13 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
     const data = formData.object
     for (const group of getFrostrixGroups()) {
       for (const key of group.settings) {
-        await game.settings.set(Settings.SYSTEM_NAME, key, !!data[key])
+        const config = game.settings.settings.get(`${Settings.SYSTEM_NAME}.${key}`)
+        if (config?.type === Number) {
+          const number = Number(data[key])
+          await game.settings.set(Settings.SYSTEM_NAME, key, Number.isFinite(number) ? number : config.default)
+        } else {
+          await game.settings.set(Settings.SYSTEM_NAME, key, !!data[key])
+        }
       }
     }
   }
