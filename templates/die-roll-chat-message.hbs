@@ -3,6 +3,9 @@
     {{prefix}}
     <div class='roll-result'>{{chatthing}}</div>{{#if (not (eq origtarget -1))}} ({{origtarget}}){{/if}}
   </div>
+  {{#if targetNames}}
+    <div class='roll-targets'><i class='fa-solid fa-crosshairs'></i> {{localize 'GURPS.rollAttackTargets' targets=targetNames}}</div>
+  {{/if}}
   {{#if optlabel}}&nbsp;&nbsp;{{{optlabel}}}{{/if}}
   {{#if targetmods}}
     <div>

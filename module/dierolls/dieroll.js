@@ -573,6 +573,8 @@ async function _doRoll({
     chatdata['isDraggable'] = !seventeen && margin != 0
     chatdata['otf'] = (margin >= 0 ? '+' + margin : margin) + ' margin for ' + thing
     chatdata['followon'] = optionalArgs.followon
+    // Frostrix fork: who the attack targets (set by the attack action from the user's targeted tokens).
+    if (optionalArgs.targetNames?.length) chatdata['targetNames'] = optionalArgs.targetNames.join(', ')
 
     // If the attached obj (see handleRoll()) has Recoil information, do the additional math.
     if (margin > 0 && !!optionalArgs.obj && !!optionalArgs.obj.rcl) {

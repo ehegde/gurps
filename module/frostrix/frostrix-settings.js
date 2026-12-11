@@ -58,7 +58,9 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
     id: 'frostrix-fork-settings',
     classes: ['gga', 'standard-form'],
     window: { title: 'GURPS.settingFrostrixForkSettings', icon: 'fa-solid fa-snowflake', resizable: true },
-    position: { width: 600, height: 'auto' },
+    // A fixed height (like Combat Settings) keeps the window on screen, so the settings list scrolls inside it.
+    // With 'auto' the window grew past the bottom of the screen and had nothing to scroll.
+    position: { width: 600, height: 640 },
     form: {
       handler: FrostrixForkSettings.#onSubmit,
       closeOnSubmit: true,

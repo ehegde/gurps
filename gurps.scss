@@ -21,3 +21,9 @@
   height: auto !important;
   opacity: 1 !important;
 }
+
+/* Frostrix fork: "Target: <name>" line on attack roll chat messages */
+.roll-message .roll-targets {
+  color: #c0392b;
+  font-weight: bold;
+}

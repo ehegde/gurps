@@ -1259,6 +1259,7 @@
     "rollMadeBy": "Made it by {margin}.",
     "rollMissedBy": "Missed it by {margin}.",
     "rollNewTarget": "New Target: ({target})",
+    "rollAttackTargets": "Target: {targets}",
     "rollSuccess": "Success!",
     "rollTotal": "Rolled ({rolls}) = {rtotal}.",
     "rollVs": "Roll vs",

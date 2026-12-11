@@ -1026,6 +1026,8 @@ if (!globalThis.GURPS) {
         obj: att, // save the attack in the optional parameters, in case it has rcl/rof
         followon,
         text: '',
+        // Frostrix fork: names of the tokens this user is targeting, shown in the roll's chat message.
+        targetNames: Array.from(game.user?.targets ?? []).map(t => t.document?.name ?? t.name).filter(n => !!n),
       }
 
       if ('itemPath' in action) opt.itemPath = action.itemPath
@@ -1364,6 +1366,12 @@ if (!globalThis.GURPS) {
         obj: action.obj,
         text: '',
       }
+
+      // Frostrix fork: spells show who they target, like attacks. Skills don't.
+      if (action.isSpellOnly)
+        opt.targetNames = Array.from(game.user?.targets ?? [])
+          .map(t => t.document?.name ?? t.name)
+          .filter(n => !!n)
 
       if (opt.obj?.checkotf && !(await GURPS.executeOTF(opt.obj.checkotf, false, event, actor))) return false
       if (opt.obj?.duringotf) await GURPS.executeOTF(opt.obj.duringotf, false, event, actor)

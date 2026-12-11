@@ -15,6 +15,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The built-in Blunt Trauma setting defaults to off, and is switched off once in existing worlds the first time a GM loads them.
 - At night (scene darkness at or above a configurable threshold, default 1), tokens with an Energy tracker have their max Energy doubled and filled; when the scene gets lighter, the original max is restored and current Energy is halved, rounded down.
 - A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
+- Attack and spell roll chat messages show the names of the tokens the roller is targeting, in red.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
 - GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
