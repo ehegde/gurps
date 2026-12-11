@@ -682,6 +682,10 @@ async function _doRoll({
   ChatMessage.applyRollMode(messageData, messageMode.value)
 
   messageData.sound = CONFIG.sounds.dice
+  // Frostrix fork: record exactly which actor rolled (a token's own copy or the sidebar actor), so the message's
+  // buttons, like D: damage, use the same data. The speaker can't tell us: Foundry fills in a token on the scene
+  // even when the roll came from the sidebar actor's sheet.
+  if (actor instanceof Actor) foundry.utils.setProperty(messageData, 'flags.gurps.rollActorUuid', actor.uuid)
   ChatMessage.create(messageData, options)
 
   if (isTargeted && !!optionalArgs.action) {

@@ -19,6 +19,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - A GCS import uses `(RSL #)` in a spell's notes as its level when GCS gave it level 0, so free spells can be rolled.
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
+- Chat buttons from a roll (e.g. the D: damage button) use the token that rolled, so unlinked tokens whose data differs from their world actor no longer fail with "No melee or ranged attack".
 - GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
 - Rolling no longer shows a "Token is not linked to an actor" warning for orphaned tokens on the scene; it is logged to the console instead.
 - The Game Paused screen shows the system logo at 400px wide instead of 50px.

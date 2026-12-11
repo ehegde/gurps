@@ -1465,13 +1465,49 @@ if (!globalThis.GURPS) {
    * @param {string[] } [targets]
    * @returns {Promise<boolean | {target: any, thing: any} | undefined>}
    */
+  /**
+   * Frostrix fork: find the actor an "@actorId@" OtF (e.g. the D: damage button on an attack roll) belongs to.
+   *
+   * An unlinked token has its own copy of the actor's data, but the same id as the world actor. The old code always
+   * swapped in the world actor by id, so a button from an unlinked token's roll looked up attacks on the world actor,
+   * which may differ (e.g. a token re-imported from a newer GCS file), and failed with "No melee or ranged attack".
+   *
+   * Order:
+   * 1. The actor recorded on the roll's chat message when it was rolled (flags.gurps.rollActorUuid, set in doRoll):
+   *    the token's copy for a roll from a token, the world actor for a roll from the Actors sidebar sheet.
+   * 2. Messages from before that flag existed: the token that posted the message. This can be wrong for a roll from
+   *    the sidebar sheet, because Foundry fills in the actor's token on the scene as the speaker.
+   * 3. The actor passed in, if it has the same id (e.g. the selected token).
+   * 4. The world actor.
+   */
+  function resolveSourceActor(sourceId, actor, event) {
+    const element = event?.currentTarget ?? event?.target
+    const messageId = element?.closest?.('[data-message-id]')?.dataset?.messageId
+    const message = messageId ? game.messages?.get(messageId) : null
+
+    const rollActorUuid = message?.getFlag?.(GURPS.SYSTEM_NAME, 'rollActorUuid')
+    if (rollActorUuid) {
+      const rollActor = foundry.utils.fromUuidSync(rollActorUuid)
+      if (rollActor?.id === sourceId) return rollActor
+    }
+
+    const speaker = message?.speaker
+    if (!rollActorUuid && speaker?.token) {
+      const scene = game.scenes?.get(speaker.scene) ?? canvas?.scene
+      const tokenActor = scene?.tokens?.get(speaker.token)?.actor
+      if (tokenActor?.id === sourceId) return tokenActor
+    }
+
+    if (actor?.id === sourceId) return actor
+    return game.actors.get(sourceId) ?? actor
+  }
+
   async function performAction(action, actor, event = null, targets = []) {
     if (!action || !(action.type in actionFuncs)) return false
 
     if (action.sourceId) {
-      const originalActor = game.actors.get(action.sourceId)
       // If there is no (actor) GURPS.LastActor or the actor is the same as the original actor, use the original actor.
-      if (!actor || actor.id === originalActor.id) actor = originalActor
+      if (!actor || actor.id === action.sourceId) actor = resolveSourceActor(action.sourceId, actor, event)
     }
 
     // const origAction = action
