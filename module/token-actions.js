@@ -1,5 +1,5 @@
 ﻿import * as Settings from '../lib/miscellaneous-settings.js'
-import { recurselist } from '../lib/utilities.js'
+import { recurselist, stripBracketContents } from '../lib/utilities.js'
 import Maneuvers, {
   MOVE_FULL,
   MOVE_HALF,
@@ -281,13 +281,71 @@ export class TokenActions {
           originalName: meleeAttack.originalName,
           mode: meleeAttack.mode,
           startAt: null,
-          basePenalty: meleeAttack.baseParryPenalty,
+          basePenalty: this._baseParryPenalty(meleeAttack),
           key: `system.melee.${_k}`,
         }
       }
     })
 
     return currentParry
+  }
+
+  /**
+   * Frostrix fork: penalty for each extra parry in a turn with this weapon (B376).
+   * -4 normally; -2 for a fencing weapon (parry ends in "F") or with Weapon Master / Trained by a Master; -1 with both.
+   * A value other than the default -4 was set by hand in the weapon editor, so it's kept.
+   */
+  _baseParryPenalty(meleeAttack) {
+    const stored = Number(meleeAttack?.baseParryPenalty)
+    if (Number.isFinite(stored) && stored !== 0 && stored !== -4) return stored
+
+    const fencing = /f\s*$/i.test(String(meleeAttack?.parry ?? '').trim())
+    const master = this._hasParryMasterTrait()
+    if (fencing && master) return -1
+    if (fencing || master) return -2
+    return -4
+  }
+
+  /** True if the actor has Weapon Master or Trained by a Master (any specialty). */
+  _hasParryMasterTrait() {
+    let found = false
+    recurselist(this.actor.system.ads ?? {}, ad => {
+      if (/weapon master|trained by a master/i.test(ad?.name ?? '')) found = true
+    })
+    return found
+  }
+
+  /**
+   * Frostrix fork: cumulative parry penalties are tracked while this token is in a combat that has started, as long as
+   * the "cumulative parry penalties" setting is on. They no longer depend on the Max Actions setting.
+   */
+  _isParryPenaltyActive() {
+    if (!game.settings.get(GURPS.SYSTEM_NAME, Settings.SETTING_ADD_CUMULATIVE_PARRY_PENALTIES)) return false
+    const combat = game.combat
+    if (!combat?.started) return false
+    return combat.combatants.some(c => c.tokenId === this.token.id)
+  }
+
+  /**
+   * Record one parry with the weapon named in the roll's chat text, e.g. `[@id@P:"Quarterstaff (Swung [Staff])"]`.
+   * The weapon is matched by the exact label the parry roll writes (bracket text removed from the name, mode as is),
+   * so trailing spaces or a shared word in another weapon's name can't cause a wrong match.
+   */
+  _addParryPenalty(chatThing) {
+    this.totalParries += 1
+    const label = chatThing.match(/P:\s*"(.*)"\s*\]?\s*$/i)?.[1]?.trim()
+    if (!label) return
+
+    for (const parry of Object.values(this.currentParry)) {
+      const melee = foundry.utils.getProperty(this.actor, parry.key) ?? parry
+      const name = stripBracketContents(melee.name ?? parry.name ?? '')
+      const mode = melee.mode ?? parry.mode ?? ''
+      const expected = (mode ? `${name} (${mode})` : name).trim()
+      if (expected !== label) continue
+
+      parry.basePenalty = this._baseParryPenalty(melee)
+      parry.currentPenalty += parry.basePenalty
+    }
   }
 
   getMaxMove() {
@@ -840,42 +898,24 @@ export class TokenActions {
    * @returns {Promise<void>}
    */
   async consumeAction(action, chatThing, actionObj, usingRapidStrike = false) {
-    if (!this.actor.canConsumeAction(action, chatThing, actionObj)) return
-    const actionType = chatThing.match(/(?<=@|)(\w+)(?=:)/g)?.[0].toLowerCase()
+    const actionType = chatThing?.match(/(?<=@|)(\w+)(?=:)/g)?.[0].toLowerCase()
+    const trackParry = actionType === 'p' && this._isParryPenaltyActive()
+
+    // Frostrix fork: parry penalties are recorded even when Max Actions is off (or this roll isn't otherwise counted).
+    if (!this.actor.canConsumeAction(action, chatThing, actionObj)) {
+      if (!trackParry) return
+      this._addParryPenalty(chatThing)
+      await this.addModifiers()
+      await this.save()
+      return
+    }
 
     switch (actionType) {
       case 'b':
         this.totalBlocks += 1
         break
       case 'p': {
-        const settingsAddParryMods = game.settings.get(
-          GURPS.SYSTEM_NAME,
-          Settings.SETTING_ADD_CUMULATIVE_PARRY_PENALTIES
-        )
-
-        if (settingsAddParryMods) {
-          this.totalParries += 1
-
-          const nameRegex = /(?<="|:).+(?=\s\(|"|])/gm
-          let name = chatThing.match(nameRegex)?.[0]
-
-          if (name) name = name.replace(/"/g, '').split('(')[0].trim()
-          const modeRegex = /(?<=\().+(?=\))/gm
-          let mode = chatThing.match(modeRegex)?.[0] || ''
-
-          this.currentParry = Object.keys(this.currentParry).reduce((acc, key) => {
-            let parry = this.currentParry[key]
-
-            if (name.includes(parry.name) && mode.includes(parry.mode)) {
-              parry.currentPenalty += parry.basePenalty
-            }
-
-            acc[key] = parry
-
-            return acc
-          }, {})
-        }
-
+        if (trackParry) this._addParryPenalty(chatThing)
         break
       }
       case 'm':

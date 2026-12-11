@@ -1355,7 +1355,7 @@
     "settingFlagUserCreated": "Actor: Display User-created Flag",
     "settingGlobalItems": "Actor: Display Foundry Global Item Flag",
     "settingHintActiveEffects": "Allow the GM to create and apply Active Effects",
-    "settingHintAddCumulativeParryPenalties": "If checked, system will automatically add cumulative parry penalties to the roll for the tokens selected for Max Actions Check.",
+    "settingHintAddCumulativeParryPenalties": "If checked, each extra parry with the same weapon in a turn gets a cumulative penalty, for any token in a started combat: -4 normally, -2 for a fencing weapon (parry ends in F) or with Weapon Master / Trained by a Master, -1 for both. Penalties reset at the start of the token's turn.",
     "settingHintAddShockAtTurn": "When to add Shock effect on target.",
     "settingHintAllowAfterMaxActions": "If checked, the system will allow the player to make an action after the max actions per round.",
     "settingHintAllowRollsBeforeCombatStart": "If checked, the system will allow the player to make rolls before the combat starts.",

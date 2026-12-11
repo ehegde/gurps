@@ -20,6 +20,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
 - Chat buttons from a roll (e.g. the D: damage button) use the token that rolled, so unlinked tokens whose data differs from their world actor no longer fail with "No melee or ranged attack".
+- Cumulative parry penalties apply to any token in a started combat, without needing Max Actions, and use -2 for fencing weapons or Weapon Master / Trained by a Master and -1 for both.
 - GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
 - Rolling no longer shows a "Token is not linked to an actor" warning for orphaned tokens on the scene; it is logged to the console instead.
 - The Game Paused screen shows the system logo at 400px wide instead of 50px.
@@ -81,6 +82,18 @@ A scene counts as night when its darkness level is at or above **Night darkness 
   - A token placed at night gets only the GM message, so players don't learn a token was placed.
   - Nothing is posted if no token changed.
 - **Re-importing from GCS at night:** the GCS values replace the doubled max. The token is still marked as doubled, so it won't be doubled again until the next nightfall, and daybreak restores the saved original max.
+
+### Cumulative parry penalties
+
+Uses the existing **Automatically add cumulative parry penalties** setting in the main GURPS settings (on by default).
+
+- **When:** the token is a combatant in a combat that has started (round 1 or later). It no longer depends on the Max Actions setting.
+- **Penalty per extra parry with the same weapon in a turn** (B376): −4 normally; −2 for a fencing weapon (its Parry ends in `F`, e.g. `11F`) or with Weapon Master / Trained by a Master; −1 with both. Example: −4 on the 2nd parry, −8 on the 3rd.
+- **Reset:** at the start of the token's own turn, and when combat starts.
+- Weapon Master counts for any weapon, whatever its specialty in GCS.
+- A Parry Penalty set by hand in the weapon editor to anything other than −4 is used as is.
+- The penalty is added through tagged modifiers, so **Use Tagged Modifiers → Auto Add** must be on (the default).
+- Roll the parry from the token (its sheet or Quick Roll). For an unlinked token, a parry rolled from the Actors-sidebar sheet doesn't see the token's penalties.
 
 ### Barrier damage
 
