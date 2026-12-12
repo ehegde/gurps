@@ -17,7 +17,7 @@ import './night-energy.js'
 const getFrostrixGroups = () => [
   {
     legend: 'GURPS.frostrixGroupSpells',
-    settings: [Settings.SETTING_AUTO_DEDUCT_SPELL_FP],
+    settings: [Settings.SETTING_AUTO_DEDUCT_SPELL_FP, Settings.SETTING_SPELL_CHANNELING],
   },
   {
     legend: 'GURPS.frostrixGroupGcsImport',

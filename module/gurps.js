@@ -80,7 +80,15 @@ import { calculateRoFModifier } from './combat/utilities.ts'
 import { Damage } from './damage/index.js'
 import { Length } from './data/common/length.js'
 import { findBestActionInChain } from './otf/best-action.ts'
-import { applyModifierDesc, deductSpellFPCost } from './otf/description-utilities.js'
+import { applyModifierDesc } from './otf/description-utilities.js'
+import {
+  applyPayment,
+  askSpellPayment,
+  describePayment,
+  isSpellCostEnabled,
+  parseSpellCost,
+} from './frostrix/spell-cost.js'
+import { startChanneling } from './frostrix/channeling.js'
 import { OtfActionType } from './otf/types.ts'
 import { Pdf } from './pdf/index.js'
 import { ResourceTracker } from './resource-tracker/index.js'
@@ -1386,20 +1394,26 @@ if (!globalThis.GURPS) {
       else if (action.desc) opt.text = "<span style='font-size:85%'>" + action.desc + '</span>'
       if (action.overridetxt) opt.text += "<span style='font-size:85%'>" + action.overridetxt + '</span>'
 
+      // Frostrix fork: casting a spell costs Energy or HP, paid on the attempt whatever the result. The caster
+      // chooses how to pay first; the cost is deducted only once the roll actually happens (not if it's cancelled in
+      // the roll confirmation dialog). A *Costs modifier in the OtF is handled by the bucket instead.
+      if (action.isSpellOnly && actor && !action.costs && isSpellCostEnabled()) {
+        const cost = parseSpellCost(opt.obj?.cost)
+        if (cost > 0) {
+          const plan = await askSpellPayment(actor, thing, cost)
+          if (!plan) return false
+          opt.frostrixSpellPayment = async () => {
+            await applyPayment(actor, plan)
+            return describePayment(plan)
+          }
+        }
+      }
+
       const rollResult = await doRoll({ actor, targetmods, thing, chatthing, origtarget: target, optionalArgs: opt, action })
 
-      // Auto-deduct FP on a successful spell cast if the setting is enabled, the spell has a
-      // Cost attribute, and no explicit *Costs modifier was already embedded in the OTF
-      // (which would have been handled by applyModifierDesc during the roll).
-      if (
-        rollResult &&
-        action.isSpellOnly &&
-        actor &&
-        !action.costs &&
-        game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_AUTO_DEDUCT_SPELL_FP)
-      ) {
-        const spellCost = opt.obj?.cost ?? ''
-        await deductSpellFPCost(actor, spellCost)
+      // Frostrix fork: a successful spell in combat channels for its casting time (or is ready at once).
+      if (rollResult && action.isSpellOnly && actor) {
+        await startChanneling(actor, opt.obj, !!GURPS.lastTargetedRoll?.isCritSuccess)
       }
 
       return rollResult

@@ -72,6 +72,11 @@
           {{/if}}
         </div>
       {{/each}}
+      {{#if spellCostPaid}}
+        <div class='frostrix-spell-cost'><i class='fa-solid fa-bolt'></i> {{localize 'GURPS.spellCostPaid'
+            paid=spellCostPaid
+          }}</div>
+      {{/if}}
       {{#if critDamageArmed}}
         <div class='frostrix-crit-armed'><i class='fa-solid fa-burst'></i> {{localize 'GURPS.critDamageArmed'}}</div>
       {{/if}}

@@ -15,6 +15,15 @@ import * as Settings from '../../lib/miscellaneous-settings.js'
 
 const FLAG = 'frostrixCrit'
 
+/**
+ * Arm the actor's crit for the current turn. Used when a spell that was a critical success finishes channeling, so
+ * the crit carries over from the turn it was rolled to the turn it's ready.
+ */
+export async function armCritNow(actor) {
+  if (!(actor instanceof Actor) || !isCritDamageEnabled()) return
+  await actor.setFlag(Settings.SYSTEM_NAME, FLAG, currentTurnStamp())
+}
+
 export const isCritDamageEnabled = () =>
   !!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_CRIT_DOUBLE_DAMAGE)
 

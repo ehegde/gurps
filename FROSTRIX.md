@@ -4,7 +4,8 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 
 ## Changes from the original project
 
-- Rolling a spell's Skill Level deducts the spell's Cost from the caster's FP on a successful roll.
+- In combat, spells with a casting time of 2+ seconds channel for that many of the caster's turns minus one, shown in the combat tracker, with a "ready" chat message and Will-3 checks when the caster is injured, acts or defends.
+- Rolling a spell's Skill Level asks whether to pay its Cost with Energy or HP and deducts it on the attempt, success or failure; short Energy is topped up from HP.
 - A GCS import maps custom pool attributes (anything except HP, FP and QP) onto the Resource Tracker whose template Alias matches the attribute's id or name, using GCS's max and current values.
 - A GCS import stops with an error, before changing the actor, if a custom pool attribute has no matching Resource Tracker template.
 - A GCS import sets up Bar Brawl token bars for HP, FP and every mapped pool, with a shared position, visibility and label style.
@@ -48,7 +49,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 3. Optionally set **Bar Min** (empty) and **Bar Max** (full) colors for each template. These colors are used for the bar the next time a character is imported.
 4. Click **Update**.
 5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
-   - **Spells:** Auto-deduct FP on successful cast
+   - **Spells:** Pay spell cost from Energy or HP; Track spell casting time (channeling)
    - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools; Use (RSL #) in spell notes as the spell's level
    - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
    - **Night:** Double Energy at night; Night darkness threshold (default 1)
@@ -106,6 +107,39 @@ Uses the existing **Automatically add cumulative parry penalties** setting in th
   - Without a template, a plain tracker named Barrier or Energy is created.
   - A Barrier tracker gets barrier damage handling in the Apply Damage Dialog either way, and Energy gets Night Energy.
 - To change the starting values for every new mook, use **Mook Generator Default Editor** in the GURPS settings.
+
+### Spell costs
+
+- **Choosing how to pay:** rolling a spell's Skill Level opens a window first, with **Pay with Energy** and **Pay with HP**. Each option shows exactly what will change, e.g. `Energy 6 → 3` or `HP 12 → 9`.
+- **Short Energy:** Energy pays what it can and HP covers the rest. Example: cost 3 with 1 Energy left gives `Energy 1 → 0, HP 12 → 10`.
+- **No Energy:** with no Energy tracker, or Energy at 0, only Pay with HP is offered.
+- **When it's paid:** when the roll is made, success, failure or critical failure. Cancelling the window, or the roll confirmation dialog, cancels the cast without paying.
+- **In chat:** the roll message shows what was paid.
+- **Which spells:** only ones with a whole-number Cost. A blank or text Cost isn't charged. Spells with a `*Costs` modifier in their On-the-Fly formula use that instead.
+- Turn it off with "Pay spell cost from Energy or HP" under Spells in Frostrix Fork Settings.
+
+### Spell casting time (channeling)
+
+Only applies in a combat that has started. Out of combat, spells are ready at once and nothing is tracked.
+
+- **Countdown:** a successful spell channels for (casting time − 1) of the caster's turns:
+  - 1 second: ready this turn.
+  - 2 seconds: ready on their next turn.
+  - 3 seconds: ready two of their turns later.
+
+  The casting time's leading number is used, so `3 second`, `3 seconds` and `3` are all 3.
+- **Combat tracker:** the caster's row shows a blue badge, e.g. `⏳ Explosive Shard Sphere: 2 turn(s)`, with a ✕ to stop channeling (GM and owner).
+- **When it's ready:** chat posts "Varia Strix: Explosive Shard Sphere is ready!" with the On-the-Fly buttons from the spell's notes (e.g. its damage). The badge turns green, `✨ … : ready`, until the end of that turn.
+- **Critical success:** a crit on the spell roll carries over, so the damage rolled once it's ready is doubled.
+- **Will-3 checks:** while channeling, any of these makes the caster roll Will-3:
+  - taking HP injury in the Apply Damage Dialog;
+  - rolling an attack or spell;
+  - rolling Dodge, Parry or Block.
+
+  Failing, or cancelling the roll, breaks the channeling. Chat says what happened either way.
+- **Failed spells:** don't channel. The cost is still paid.
+- **One at a time:** a new successful spell replaces the one being channeled.
+- Turn it off with "Track spell casting time (channeling)" under Spells in Frostrix Fork Settings.
 
 ### Critical damage
 

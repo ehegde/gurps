@@ -2,6 +2,7 @@
 import * as Settings from '../../lib/miscellaneous-settings.js'
 import { TokenActions } from '../token-actions.js'
 import { isCritDamageEnabled, isPlain3d6Crit, recordAttackOrSpellRoll } from '../frostrix/crit-damage.js'
+import { checkChannelingInterrupt, interruptKindForRoll } from '../frostrix/channeling.js'
 import { getTokenForActor } from '../utilities/token.js'
 import { computePotentialHits } from './compute-potential-hits.js'
 
@@ -568,6 +569,11 @@ async function _doRoll({
 
     chatdata['isCritSuccess'] = isCritSuccess
     chatdata['isCritFailure'] = isCritFailure
+    // Frostrix fork: the spell's cost is paid now that the roll has happened, whatever the result.
+    if (optionalArgs.frostrixSpellPayment) {
+      const paid = await optionalArgs.frostrixSpellPayment()
+      if (paid) chatdata['spellCostPaid'] = paid
+    }
     // Frostrix fork: a critical attack or spell doubles the roller's next damage roll.
     if (optionalArgs.frostrixCritArms) {
       await recordAttackOrSpellRoll(actor, isCritSuccess)
@@ -694,7 +700,11 @@ async function _doRoll({
   // buttons, like D: damage, use the same data. The speaker can't tell us: Foundry fills in a token on the scene
   // even when the roll came from the sidebar actor's sheet.
   if (actor instanceof Actor) foundry.utils.setProperty(messageData, 'flags.gurps.rollActorUuid', actor.uuid)
-  ChatMessage.create(messageData, options)
+  await ChatMessage.create(messageData, options)
+
+  // Frostrix fork: an attack, spell or defense roll while channeling a spell calls for a Will-3 roll.
+  const interruptKind = isTargeted ? interruptKindForRoll(chatthing, !!optionalArgs.frostrixCritArms) : null
+  if (interruptKind && actor instanceof Actor) await checkChannelingInterrupt(actor, interruptKind)
 
   if (isTargeted && !!optionalArgs.action) {
     let users = actor.isSelf ? [] : actor.getOwners()
