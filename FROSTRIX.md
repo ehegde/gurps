@@ -1,229 +1,296 @@
 # Frostrix Fork
 
-Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/gurps) Foundry VTT system, plus what you need to set up to use them. Keep this file updated as features are added.
+This is a fork of the [GURPS 4e Game Aid](https://github.com/crnormand/gurps) system for Foundry VTT. It adds Energy-based magic, a damage-absorbing Barrier, critical damage, Night Energy and a set of fixes.
 
-## Changes from the original project
+Follow sections 1–4 once per world and once per character. Sections 5–8 explain how each feature behaves at the table.
 
-- In combat, spells with a casting time of 2+ seconds channel for that many of the caster's turns minus one, shown in the combat tracker, with a "ready" chat message and Will-3 checks when the caster is injured, acts or defends.
-- In combat, spells with a maintenance cost are tracked once ready: each of the caster's later turns asks Maintain or Stop, charges Energy/HP only on Maintain, and drops the spell if nobody chooses.
-- Rolling a spell's Skill Level asks whether to pay its Cost with Energy or HP and deducts it on the attempt, success or failure; short Energy is topped up from HP.
-- A GCS import maps custom pool attributes (anything except HP, FP and QP) onto the Resource Tracker whose template Alias matches the attribute's id or name, using GCS's max and current values.
-- A GCS import stops with an error, before changing the actor, if a custom pool attribute has no matching Resource Tracker template.
-- A GCS import sets up Bar Brawl token bars for HP, FP and every mapped pool, with a shared position, visibility and label style.
-- The Resource Tracker Manager has Bar Min and Bar Max color pickers that set the colors of a tracker's Bar Brawl bar.
-- In the Apply Damage Dialog, a target's Barrier tracker (alias `barrier`) absorbs incoming damage of any type 1:1 before DR and wounding modifiers, and only the leftover damage reaches HP; the Calculation & Results table and the chat message show what the barrier absorbed.
-- The Apply Damage Dialog has a "Barrier absorbs damage first" checkbox under Tactical Rules for targets with a barrier, defaulting to the Frostrix Fork setting.
-- A "FROSTRIX Blunt Trauma" rule makes a crushing hit that DR fully blocks still do 1 HP per full 5 points of damage, with its own Tactical Rules checkbox and Frostrix Fork setting (on by default).
-- The built-in Blunt Trauma setting defaults to off, and is switched off once in existing worlds the first time a GM loads them.
-- At night (scene darkness at or above a configurable threshold, default 1), tokens with an Energy tracker have their max Energy doubled and filled; when the scene gets lighter, the original max is restored and current Energy is halved, rounded down.
-- A "Frostrix Fork Settings" dialog in Game Settings turns each fork feature on or off.
-- Attack and spell roll chat messages show the names of the tokens the roller is targeting, in red.
-- A GCS import uses `(RSL #)` in a spell's notes as its level when GCS gave it level 0, so free spells can be rolled.
-- The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
-- Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
-- Chat buttons from a roll (e.g. the D: damage button) use the token that rolled, so unlinked tokens whose data differs from their world actor no longer fail with "No melee or ranged attack".
-- A critical success on an attack or spell marks that token's next damage roll in the same turn, and the Apply Damage Dialog doubles it (checkbox, on by default); plain 3d6 rolls show Critical Success! on 3–4.
-- The NPC/mini sheet shows Energy and Barrier bars next to HP and FP when the actor has those Resource Trackers, colored by the template's Bar Max color or yellow (Energy) and pink (Barrier).
-- The Mook Generator puts DR on every hit location by default, with checkboxes to pick the locations, and has Barrier and Energy fields that add those Resource Trackers when above 0.
-- Cumulative parry penalties apply to any token in a started combat, without needing Max Actions, and use -2 for fencing weapons or Weapon Master / Trained by a Master and -1 for both.
-- GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
-- Rolling no longer shows a "Token is not linked to an actor" warning for orphaned tokens on the scene; it is logged to the console instead.
-- The Game Paused screen shows the system logo at 400px wide instead of 50px.
-- `deploy-local.ps1` builds the system on Windows and copies it into the local Foundry install.
+**Contents**
 
-## Required modules
+1. [Install](#1-install)
+2. [Set up Foundry (once per world)](#2-set-up-foundry-once-per-world)
+3. [Set up a character in GCS](#3-set-up-a-character-in-gcs)
+4. [Import the character](#4-import-the-character)
+5. [Magic: casting, channeling, maintaining](#5-magic-casting-channeling-maintaining)
+6. [Combat and damage](#6-combat-and-damage)
+7. [Night Energy](#7-night-energy)
+8. [Other changes](#8-other-changes)
+9. [Settings reference](#9-settings-reference)
+10. [Testing tips](#10-testing-tips)
+11. [Local development](#11-local-development)
 
-- **[Bar Brawl](https://foundryvtt.com/packages/barbrawl)**: needed for the token bars created on GCS import. Without it, everything else still works and no bars are created.
+---
 
-## Setup
+## 1. Install
 
-### Game Settings
+1. Install this system in place of the official GURPS 4e Game Aid (see [section 11](#11-local-development) for building it locally).
+2. Install and enable the **[Bar Brawl](https://foundryvtt.com/packages/barbrawl)** module. It draws the Energy and Barrier bars on tokens. Everything else works without it.
 
-1. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Resource Tracker Manager → View and Edit Trackers**.
-2. Add one template per custom pool your characters use. The **Alias** must match the pool's attribute id in GCS (matching ignores case). For this campaign:
+## 2. Set up Foundry (once per world)
 
-   | Template Name | Alias |
+Do these as the GM, in **Game Settings → GURPS 4e Game Aid (Unofficial)**.
+
+### 2.1 Create the Energy and Barrier trackers
+
+1. Click **Resource Tracker Manager → View and Edit Trackers**.
+2. Click **+** and create these two templates. The **Alias** must be exactly as shown:
+
+   | Template Name | Alias | Bar Min color | Bar Max color |
+   |---|---|---|---|
+   | Energy | `energy` | any (bar when empty) | e.g. yellow |
+   | Barrier | `barrier` | any (bar when empty) | e.g. pink |
+
+3. Click **Update**.
+
+Every character and NPC with Energy or Barrier needs these templates. A GCS import stops with an error if a character has one of these attributes and its template is missing.
+
+### 2.2 Check the Frostrix Fork Settings
+
+1. Click **Frostrix Fork Settings** (snowflake button).
+2. Leave everything on unless you want a feature off. Each setting is described in [section 9](#9-settings-reference).
+3. Click **Save Changes**.
+
+### 2.3 Check these main GURPS settings
+
+| Setting | Should be | Why |
+|---|---|---|
+| Damage: Blunt Trauma | Off | Replaced by FROSTRIX Blunt Trauma. It's switched off automatically once per world. |
+| Automatically Add Cumulative Parry Penalties | On | Parry penalties in combat (section 6.4). |
+| Use Tagged Modifiers → Auto Add | On | Needed for the parry penalties to reach the roll. |
+| Use Physical Dice | Off | Only turn on for testing (section 10). |
+
+### 2.4 Token rotation (optional)
+
+If tokens and their facing arrows don't turn when they move:
+- Turn on **Configure Settings → Core → Automatic Token Rotation**.
+- Untick **Lock Rotation** in each token's config.
+
+## 3. Set up a character in GCS
+
+### 3.1 Add the Energy attribute
+
+1. In GCS, open the character's **Settings → Attributes**.
+2. Add an attribute with these values:
+
+   | Field | Value |
    |---|---|
-   | Energy | `energy` |
-   | Barrier | `barrier` |
+   | ID | `energy` |
+   | Attribute Type | Pool |
+   | Placement | Automatic |
+   | Short Name | `Energy` |
+   | Full Name | `Energy` |
+   | Base Value | `$ht` (starts equal to HT) |
+   | Cost per Point | `3` |
+   | SM Reduction | `0%` |
+   | Counts up from its value | unchecked |
 
-3. Optionally set **Bar Min** (empty) and **Bar Max** (full) colors for each template. These colors are used for the bar the next time a character is imported.
-4. Click **Update**.
-5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
-   - **Spells:** Pay spell cost from Energy or HP; Track spell casting time (channeling); Track maintained spells
-   - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools; Use (RSL #) in spell notes as the spell's level
-   - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
-   - **Night:** Double Energy at night; Night darkness threshold (default 1)
-6. The built-in **Damage: Blunt Trauma** setting is turned off automatically the first time a GM loads the world with this fork. After that it's left as you set it, so you can turn it back on in **Game Settings → GURPS 4e Game Aid (Unofficial)** if you want both rules available.
+3. Raise or lower Energy on the character sheet. Each level above HT costs 3 points.
 
-### FROSTRIX Blunt Trauma
+### 3.2 Add the Barrier attribute (if the character has one)
 
-Applies only to **crushing (cr)** damage that DR fully blocks. The target loses 1 HP per full 5 points of the damage that reached DR, with no wounding modifiers:
+1. In the same **Attributes** settings, add an attribute:
+
+   | Field | Value |
+   |---|---|
+   | ID | `barrier` |
+   | Attribute Type | Pool |
+   | Short Name / Full Name | `Barrier` |
+   | Base Value | `0` |
+   | Counts up from its value | unchecked |
+
+2. Set the character's Barrier value on their sheet, e.g. +10.
+
+The IDs must be exactly `energy` and `barrier` (case doesn't matter), so they match the tracker templates from 2.1.
+
+### 3.3 Set up spells
+
+For each spell, fill in these GCS fields:
+
+| GCS field | What the fork does with it | Example |
+|---|---|---|
+| Casting Cost | Energy or HP paid when the spell is rolled | `3` |
+| Casting Time | Turns of channeling in combat (section 5.2) | `1 second`, `3 second` |
+| Maintenance Cost | Cost per turn to keep it going (section 5.3) | `3` |
+| Notes | On-the-Fly buttons (e.g. `[2d6+2 cr]`) are shown when the spell is ready | `Launch an ice ball [1d6+4 cr]` |
+
+- Use whole numbers for costs. A blank or text cost isn't charged.
+- Leave Maintenance Cost blank for spells that can't be maintained.
+
+### 3.4 Free spells (no points spent)
+
+GCS gives a spell with no points level 0, which can't be rolled. For spells the character gets for free:
+
+1. Add the level to the start of the spell's notes in GCS, e.g. `(RSL 14) Create a small ice ball...`.
+2. Import the character. The spell gets level 14 and its SL becomes rollable.
+
+Spells with points keep the level GCS calculates, even if their notes say `(RSL #)`.
+
+## 4. Import the character
+
+1. Save the `.gcs` file in GCS.
+2. In Foundry, open the character's sheet and click **Import**, then choose the file.
+3. Check the result:
+   - **Resource Trackers:** Energy and Barrier have the same max and current values as in GCS.
+   - **Tokens:** with Bar Brawl, the prototype token and every placed token get bars for HP, FP, Energy and Barrier. The bars are along the bottom (outside), visible to everyone, and labelled.
+   - **Free spells:** these have levels from their `(RSL #)` notes.
+
+If the import stops with "no Resource Tracker template has an Alias matching…", create the missing template (2.1) and import again.
+
+**Re-importing:** do it whenever you change the character in GCS. It updates the trackers and bars instead of duplicating them.
+
+**NPCs without GCS:** use the **Mook Generator**. It has Energy and Barrier fields, and a value above 0 adds that tracker. DR goes on every hit location you tick under **DR Locations**, and all locations are ticked by default.
+
+## 5. Magic: casting, channeling, maintaining
+
+### 5.1 Casting a spell
+
+1. Click the spell's **SL** on the character sheet.
+2. A **Cast [spell]** window shows the cost and exactly what each choice will deduct:
+   - **Pay with Energy:** e.g. `Energy 6 → 3`. If Energy is short, the rest comes from HP: `Energy 1 → 0, HP 12 → 10`.
+   - **Pay with HP:** e.g. `HP 12 → 9`.
+   - With no Energy left, only **Pay with HP** is offered.
+3. The roll is made and the cost is paid, **whether the roll succeeds or fails**. The chat message shows what was paid.
+
+Cancelling the window, or the roll confirmation dialog, cancels the cast and nothing is paid.
+
+### 5.2 Casting time (channeling)
+
+This only applies in a combat that has started. Out of combat, every spell is ready at once.
+
+1. After a successful roll, the spell channels for **casting time − 1** of the caster's turns:
+
+   | Casting time | Ready |
+   |---|---|
+   | 1 second | this turn |
+   | 2 seconds | the caster's next turn |
+   | 3 seconds | two of the caster's turns later |
+
+2. The combat tracker shows a blue badge on the caster, e.g. `⏳ Explosive Shard Sphere: 2 turn(s)`. The GM or owner can click ✕ to stop.
+3. When it's ready, chat says "Varia Strix: Explosive Shard Sphere is ready!" with the On-the-Fly buttons from the spell's notes. The badge turns green until the end of that turn.
+
+**Keeping concentration:** while channeling, the caster must roll **Will−3** if they:
+- take HP injury (applied in the Apply Damage Dialog);
+- roll an attack or another spell;
+- roll Dodge, Parry or Block.
+
+Failing (or cancelling) the Will roll breaks the channeling. A failed spell roll doesn't channel, but its cost is still paid.
+
+### 5.3 Maintaining a spell
+
+This applies to spells with a Maintenance Cost, in a combat that has started.
+
+1. Once the spell is ready, the combat tracker shows a purple badge, e.g. `🔁 Temperature Control: maintained (3/turn)`.
+2. At the start of each of the caster's later turns, the badge turns orange (`maintain? (3)`). The owner and GM get a private chat message with **Maintain** and **Stop**.
+3. Choose:
+   - **Maintain:** opens the same Energy or HP window and pays the cost. If Energy runs out, the rest comes from HP.
+   - **Stop:** ends the spell.
+   - **Neither:** the spell drops when the caster's turn ends.
+
+Nothing is charged until **Maintain** is clicked, so the caster can do something else that turn without paying. The ✕ on the badge stops the spell at any time. A caster can maintain several spells at once.
+
+## 6. Combat and damage
+
+### 6.1 Targets in chat
+
+Attack and spell rolls show **Target: [name]** in red when the roller has tokens targeted.
+
+### 6.2 Critical damage
+
+1. A **critical success** on a melee attack, ranged attack or spell adds "Critical! The next damage roll this turn is doubled." to the chat message.
+2. The roller's **next damage roll** is marked. It doesn't matter whether it comes from the D: button or a damage On-the-Fly formula.
+3. In the Apply Damage Dialog, **Critical: double rolled damage** (under Tactical Rules) is checked. The rolled damage is doubled before barrier, DR and wounding, so 8 becomes 16.
+
+The crit expires after that one damage roll, at the end of the turn, or on the next attack or spell that isn't a crit. A spell that channels keeps its crit until it's ready.
+
+Critical success needs 3–4, or 3–5 at effective skill 15, or 3–6 at 16+. A plain `3d6` roll with no skill is a crit on 3–4 but doesn't double damage.
+
+### 6.3 Barrier
+
+For a target with a Barrier tracker:
+
+1. In the Apply Damage Dialog, **Barrier absorbs damage first** (under Tactical Rules) is checked.
+2. Damage of any type comes off the Barrier 1:1 first, before DR and wounding. Only the leftover continues as normal:
+   - 9 imp vs Barrier 10, DR 3: Barrier 10 → 1, no HP lost.
+   - 9 imp vs Barrier 5, DR 3: Barrier breaks, 4 imp left, (4 − 3) × 2 = 2 HP.
+3. Calculation & Results and the chat message show what the Barrier absorbed.
+
+Untick the box to ignore the Barrier for one attack. The **Directly Apply** box at the top of the dialog skips the Barrier.
+
+### 6.4 FROSTRIX Blunt Trauma
+
+A **crushing** hit that DR fully blocks still does **1 HP per full 5 points** of damage:
 
 | DR | Attack | HP lost |
 |---|---|---|
-| 7 | 4 cr | 0 (under 5) |
+| 7 | 4 cr | 0 |
 | 7 | 5 cr | 1 |
 | 11 | 10 cr | 2 |
-| 7 | 10 cr | 3, normal injury; DR didn't block it |
-| 7 | 5 imp | 0; not crushing |
+| 7 | 10 cr | 3, normal injury (DR didn't block it all) |
+| 7 | 5 imp | 0 (not crushing) |
 
-- If the barrier absorbs the whole hit, the rule doesn't apply. If part of the hit gets past the barrier and DR blocks the rest, the rule uses the part that reached DR.
-- It's separate from the built-in Blunt Trauma rule. If both would apply to the same hit, only FROSTRIX Blunt Trauma is used.
+It doesn't apply when the Barrier stopped the hit. It has its own checkbox under Tactical Rules.
 
-### Night Energy
+### 6.5 Cumulative parry penalties
 
-A scene counts as night when its darkness level is at or above **Night darkness threshold** in Frostrix Fork Settings. The default is 1, the full darkness set by the **Transition to Darkness** button.
+In a combat that has started, each extra parry with the same weapon in a turn gets a cumulative penalty, which resets at the start of the token's own turn:
 
-- **When a scene turns to night:** every token on it with an Energy tracker (alias `energy`) gets its max Energy doubled and its current Energy filled to that max. Tokens placed on a dark scene get the same.
-- **When the scene drops below the threshold:** the token's original max Energy is restored and its current Energy is halved, rounded down. Example: Energy 3/3 becomes 6/6 at night; after spending 1 it's 5/6; at daybreak it's 2/3.
-- **Unlinked tokens** (one NPC actor placed several times) are each doubled and restored on their own.
-- **Linked tokens** (usually PCs) share the character's Energy, so it's doubled once and stays doubled until none of that character's tokens are on a dark scene.
-- **Changing the settings:** turning the feature off or changing the threshold re-checks every scene. Turning it off restores any doubled tokens.
-- **Loading the world:** every scene is checked against its saved darkness when the GM logs in, so tokens on a scene saved as dark are doubled, and doubled tokens on a light scene are restored.
-- **Chat:** nightfall and daybreak each post two messages from "Night Energy":
-  - **Public:** only that the effect happened, e.g. "Night falls on Jungle. Energy surges."
-  - **GM only:** each changed token's Energy before and after, e.g. `Varia Strix: 2/3 → 6/6`.
-  - A token placed at night gets only the GM message, so players don't learn a token was placed.
-  - Nothing is posted if no token changed.
-- **Re-importing from GCS at night:** the GCS values replace the doubled max. The token is still marked as doubled, so it won't be doubled again until the next nightfall, and daybreak restores the saved original max.
-
-### Cumulative parry penalties
-
-Uses the existing **Automatically add cumulative parry penalties** setting in the main GURPS settings (on by default).
-
-- **When:** the token is a combatant in a combat that has started (round 1 or later). It no longer depends on the Max Actions setting.
-- **Penalty per extra parry with the same weapon in a turn** (B376): −4 normally; −2 for a fencing weapon (its Parry ends in `F`, e.g. `11F`) or with Weapon Master / Trained by a Master; −1 with both. Example: −4 on the 2nd parry, −8 on the 3rd.
-- **Reset:** at the start of the token's own turn, and when combat starts.
-- Weapon Master counts for any weapon, whatever its specialty in GCS.
-- A Parry Penalty set by hand in the weapon editor to anything other than −4 is used as is.
-- The penalty is added through tagged modifiers, so **Use Tagged Modifiers → Auto Add** must be on (the default).
-- Roll the parry from the token (its sheet or Quick Roll). For an unlinked token, a parry rolled from the Actors-sidebar sheet doesn't see the token's penalties.
-
-### Mook Generator
-
-- **DR:** the DR value goes on every hit location that's checked under **DR Locations**. All 13 locations are checked by default. Untick a location (e.g. Eye) to leave it at DR 0.
-- **Barrier and Energy:** set them under Secondary Attributes. A value above 0 adds that Resource Tracker at full (e.g. Barrier 10/10). 0, the default, adds nothing.
-  - If the Resource Tracker Manager has a template with alias `barrier` or `energy`, the tracker uses its name and settings.
-  - Without a template, a plain tracker named Barrier or Energy is created.
-  - A Barrier tracker gets barrier damage handling in the Apply Damage Dialog either way, and Energy gets Night Energy.
-- To change the starting values for every new mook, use **Mook Generator Default Editor** in the GURPS settings.
-
-### Spell costs
-
-- **Choosing how to pay:** rolling a spell's Skill Level opens a window first, with **Pay with Energy** and **Pay with HP**. Each option shows exactly what will change, e.g. `Energy 6 → 3` or `HP 12 → 9`.
-- **Short Energy:** Energy pays what it can and HP covers the rest. Example: cost 3 with 1 Energy left gives `Energy 1 → 0, HP 12 → 10`.
-- **No Energy:** with no Energy tracker, or Energy at 0, only Pay with HP is offered.
-- **When it's paid:** when the roll is made, success, failure or critical failure. Cancelling the window, or the roll confirmation dialog, cancels the cast without paying.
-- **In chat:** the roll message shows what was paid.
-- **Which spells:** only ones with a whole-number Cost. A blank or text Cost isn't charged. Spells with a `*Costs` modifier in their On-the-Fly formula use that instead.
-- Turn it off with "Pay spell cost from Energy or HP" under Spells in Frostrix Fork Settings.
-
-### Spell casting time (channeling)
-
-Only applies in a combat that has started. Out of combat, spells are ready at once and nothing is tracked.
-
-- **Countdown:** a successful spell channels for (casting time − 1) of the caster's turns:
-  - 1 second: ready this turn.
-  - 2 seconds: ready on their next turn.
-  - 3 seconds: ready two of their turns later.
-
-  The casting time's leading number is used, so `3 second`, `3 seconds` and `3` are all 3.
-- **Combat tracker:** the caster's row shows a blue badge, e.g. `⏳ Explosive Shard Sphere: 2 turn(s)`, with a ✕ to stop channeling (GM and owner).
-- **When it's ready:** chat posts "Varia Strix: Explosive Shard Sphere is ready!" with the On-the-Fly buttons from the spell's notes (e.g. its damage). The badge turns green, `✨ … : ready`, until the end of that turn.
-- **Critical success:** a crit on the spell roll carries over, so the damage rolled once it's ready is doubled.
-- **Will-3 checks:** while channeling, any of these makes the caster roll Will-3:
-  - taking HP injury in the Apply Damage Dialog;
-  - rolling an attack or spell;
-  - rolling Dodge, Parry or Block.
-
-  Failing, or cancelling the roll, breaks the channeling. Chat says what happened either way.
-- **Failed spells:** don't channel. The cost is still paid.
-- **One at a time:** a new successful spell replaces the one being channeled.
-- Turn it off with "Track spell casting time (channeling)" under Spells in Frostrix Fork Settings.
-
-### Maintained spells
-
-Spells with a maintenance cost in GCS (e.g. Temperature Control, maintain 3) are tracked in a started combat.
-
-- **Starting:** once the spell is ready, the combat tracker shows a purple badge, e.g. `🔁 Temperature Control: maintained (3/turn)`.
-- **Each later turn:** at the start of each of the caster's later turns, the badge turns orange (`maintain? (3)`). The caster's owner and the GM get a whispered chat message with **Maintain** and **Stop** buttons.
-  - **Maintain** opens the same Energy/HP window as casting, then pays. If Energy is short, the rest comes from HP.
-  - **Stop** ends the spell.
-  - The first person to decide wins; later clicks just show a notice.
-- **Nothing is charged until Maintain is clicked.** If nobody decides before the caster's turn ends, the spell drops and chat says so.
-- **Stopping early:** the ✕ on the badge stops it at any time.
-- **Several spells:** a caster can maintain several spells at once. Recasting a spell that's already maintained replaces it.
-- **Out of combat:** maintenance isn't tracked.
-- Turn it off with "Track maintained spells" under Spells in Frostrix Fork Settings.
-
-### Critical damage
-
-- **What arms it:** a critical success on a melee attack, ranged attack or spell. The chat message adds "Critical! The next damage roll this turn is doubled." Skills, defenses and plain 3d6 rolls don't arm it.
-- **What uses it:** that token's next damage roll, whether from the D: button or a damage On-the-Fly formula. The damage message says "Critical damage: doubled in the Apply Damage Dialog."
-- **In the Apply Damage Dialog:** a **Critical: double rolled damage** box under Tactical Rules, checked by default. It doubles the rolled damage before barrier, DR and wounding (8 → 16), and Calculation & Results shows a Critical row.
-- **When it expires:**
-  - after that one damage roll;
-  - at the end of the turn, in combat;
-  - on the next attack or spell roll that isn't a critical success.
-- The **Directly Apply** box isn't doubled.
-- **Plain 3d6 rolls** with no skill (e.g. `/r 3d6`) show Critical Success! on 3 or 4.
-- **To test:** turn on **Use Physical Dice** in the GURPS settings and enter 1, 1, 1. Turn it off afterwards.
-- Turn it off with "Critical attacks and spells double the next damage roll" under Damage in Frostrix Fork Settings.
-
-### Barrier damage
-
-Any actor with a Resource Tracker whose alias is `barrier` gets barrier handling in the Apply Damage Dialog. The template's "Use as Damage Type" box is not required for this; it only adds Barrier to the damage type and "apply to" lists.
-
-- For these targets, the dialog's **Tactical Rules** section shows a **"Barrier absorbs damage first"** checkbox. Uncheck it to ignore the barrier for that attack.
-- The Frostrix Fork setting only sets whether that checkbox starts checked. With the setting off, the checkbox starts unchecked, but you can still check it per attack.
-
-- Damage is taken off the barrier first, after range (1/2D), shotgun and explosion adjustments but before DR, armor divisors and wounding modifiers.
-- Leftover damage goes through DR and wounding as normal. Example: 9 imp against 5 Barrier and DR 3 leaves 4 imp, which does (4 − 3) × 2 = 2 HP.
-- Several rolls in one dialog share the barrier in roll order. "Apply multiple times" recalculates after each hit, so the barrier drains across the repeats.
-- The **Directly Apply** box at the top of the dialog skips the barrier, as it skips DR.
-- Damage typed or applied as Barrier goes straight to the barrier with no extra absorption step.
-
-### GCS character sheets
-
-1. In GCS, open the sheet's **Attributes** settings and add each custom resource as an attribute of type **Pool**.
-2. Set the attribute's **ID** to the same value as the Resource Tracker template's Alias (`energy`, `barrier`).
-3. Give it a name and a base value or formula for its maximum.
-4. Save the `.gcs` file and import it in Foundry.
-
-If a sheet has a pool attribute with no matching template, the import stops and lists the missing pools. Add the template or turn off pool mapping in Frostrix Fork Settings, then import again.
-
-#### Free spells: `(RSL #)` in notes
-
-GCS gives a spell with no points level 0, so Foundry can't roll it. For spells you get for free, put the level in the spell's notes in GCS, e.g. `(RSL 14)`. On import, that number becomes the spell's level. The SL column becomes rollable, and the spell rolls, deducts FP and shows targets like any other spell.
-
-- Only spells GCS gave level 0 are changed. A spell with points keeps the level GCS calculated, even if its notes have `(RSL #)`.
-- Upper or lower case and extra spaces are fine: `(rsl 14)` and `( RSL 14 )` both work.
-- The level is set on import, so re-import after adding or changing the note. Editing the note in Foundry doesn't change the level.
-- Turn it off with "Use (RSL #) in spell notes as the spell's level" under GCS Import in Frostrix Fork Settings.
-
-#### Energy attribute
-
-Enter these values when adding the Energy attribute (step 1 above):
-
-| Field | Value |
+| Case | Per extra parry |
 |---|---|
-| ID | `energy` |
-| Attribute Type | Pool |
-| Placement | Automatic |
-| Short Name | `Energy` |
-| Full Name | `Energy` |
-| Base Value | `$ht` (starts equal to the character's HT) |
-| Cost per Point | `3` |
-| SM Reduction | `0%` |
-| Counts up from its value | unchecked |
+| Normal | −4 (−4 on the 2nd, −8 on the 3rd) |
+| Fencing weapon (Parry ends in `F`) or Weapon Master / Trained by a Master | −2 |
+| Both | −1 |
 
-The ID must be exactly `energy` so it matches the Energy Resource Tracker template's Alias. Leave **Counts up from its value** unchecked: Energy is spent down from its maximum, and the import reads GCS's current value as what's left.
+Roll parries from the token's sheet or Quick Roll so the penalty is tracked on that token.
 
-Raise or lower a character's Energy on their sheet in GCS. Each level above HT costs 3 points. The import brings over the new maximum and current value.
+## 7. Night Energy
 
-## Local development
+1. On a scene, click **Transition to Darkness**. A scene counts as night when its darkness reaches the threshold in Frostrix Fork Settings (default 1, full darkness).
+2. Every token on that scene with Energy gets its **max doubled and Energy refilled**, e.g. 3/3 → 6/6. Tokens placed while it's dark get the same.
+3. Click **Transition to Daylight**. Max Energy goes back to normal and current Energy is **halved, rounded down**, e.g. 5/6 → 2/3.
 
-Run `.\deploy-local.ps1` from the repo root. It installs dependencies if `node_modules` is missing, builds into `dist/`, and mirrors the result to `%LOCALAPPDATA%\FoundryVTT\Data\systems\gurps`. Reload Foundry afterwards.
+- **Chat:** players see "Night falls on [scene]. Energy surges." The GM also gets a private list of every token's Energy before and after.
+- **NPCs:** each unlinked token (e.g. several copies of one NPC) is doubled on its own.
+- **PCs:** a linked character is doubled once, however many of their tokens are on dark scenes.
 
-If `npm install` fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, antivirus HTTPS scanning (e.g. Avast Web Shield) is intercepting the connection. Turn off HTTPS scanning and retry.
+## 8. Other changes
+
+- **NPC/mini sheet:** shows Energy (yellow) and Barrier (pink) bars next to HP and FP. Bar Max colors from the tracker templates replace these.
+- **Full (GCS) sheet:** shows Resource Trackers right below Hit Points and Fatigue, with a **+** to add one.
+- **Parry and Block:** work for weapons with brackets in their usage (e.g. `Swung [Staff]`) or trailing spaces in their name.
+- **Chat buttons** (e.g. the D: damage button) use the token that rolled. This fixes "No melee or ranged attack" on unlinked tokens.
+- **GCS portraits:** import correctly ("invalid base64 data" fixed).
+- **Rolling:** no longer warns "Token is not linked to an actor".
+- **Game Paused:** the logo is shown larger.
+
+## 9. Settings reference
+
+All of these are in **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings**, and all are on by default.
+
+| Group | Setting | What it does |
+|---|---|---|
+| Spells | Pay spell cost from Energy or HP | The cast window and payment (5.1) |
+| Spells | Track spell casting time (channeling) | Channeling countdown and Will checks (5.2) |
+| Spells | Track maintained spells | Maintain / Stop each turn (5.3) |
+| GCS Import | Map custom pool attributes to Resource Trackers | Energy and Barrier imported from GCS (4) |
+| GCS Import | Add Bar Brawl bars for HP, FP and mapped pools | Token bars on import (4) |
+| GCS Import | Use (RSL #) in spell notes as the spell's level | Free spells (3.4) |
+| Damage | Barrier absorbs damage first (default) | Whether the Barrier box starts checked (6.3) |
+| Damage | FROSTRIX Blunt Trauma (default) | Whether the Blunt Trauma box starts checked (6.4) |
+| Damage | Critical attacks and spells double the next damage roll | Critical damage (6.2) |
+| Night | Double Energy at night | Night Energy (7) |
+| Night | Night darkness threshold | Darkness level that counts as night, 0 to 1 (default 1) |
+
+## 10. Testing tips
+
+- **Force a critical success:** turn on **Use Physical Dice** in the GURPS settings. Every roll then asks for its dice, so enter `1, 1, 1`. Turn it off when done.
+- **Channeling and maintenance:** add the caster and one other token to a combat, click **Begin Combat**, then use the arrows to step through turns.
+- **Night Energy:** use **Transition to Darkness / Daylight** in the Lighting controls on a scene with an Energy token.
+
+## 11. Local development
+
+1. Install dependencies once: `npm install --no-audit --no-fund --ignore-scripts`.
+2. Build and copy into Foundry: run `.\deploy-local.ps1` from the repo root. It builds into `dist/` and mirrors it to `%LOCALAPPDATA%\FoundryVTT\Data\systems\gurps`.
+3. Reload Foundry.
+
+If `npm install` fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, antivirus HTTPS scanning (e.g. Avast Web Shield) is intercepting the download. Turn off HTTPS scanning and retry.
+
+Keep this file updated as features are added.
