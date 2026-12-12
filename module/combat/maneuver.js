@@ -51,6 +51,16 @@ class Maneuver {
   }
 
   get move() {
+    // Frostrix fork: corrected allowed move (e.g. All-Out Attack (Ranged) allows half Move, B365).
+    if (this._data.frostrixMove) {
+      let fixes = false
+      try {
+        fixes = !!game.settings.get('gurps', 'frostrix-maneuver-rule-fixes')
+      } catch {
+        // Settings not registered yet.
+      }
+      if (fixes) return this._data.frostrixMove
+    }
     return this._data.move
   }
 
@@ -63,7 +73,7 @@ class Maneuver {
       flags: {
         gurps: {
           name: this._data.name,
-          move: this._data.move,
+          move: this.move,
           defense: this._data.defense,
           fullturn: this._data.fullturn,
           img: this._data.img,
@@ -200,6 +210,7 @@ const maneuvers = {
   aoa_ranged: new Maneuver({
     name: 'aoa_ranged',
     move: MOVE_NONE,
+    frostrixMove: MOVE_HALF,
     defense: DEFENSE_NONE,
     img: 'man-aoa-suppress.png',
     altImg: 'man-allout-attack.png',

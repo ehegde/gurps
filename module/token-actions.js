@@ -11,6 +11,19 @@ import Maneuvers, {
   MOVE_TWOTHIRDS,
 } from './combat/maneuver.js'
 
+/** Frostrix fork: corrected maneuver rules (see FROSTRIX.md, "Maneuver rules"). */
+export const maneuverFixesOn = () => !!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_MANEUVER_RULE_FIXES)
+
+/**
+ * Frostrix fork: a weapon's Acc for Aim, scope included. "3+1" is Acc 3 with a +1 scope; the scope's bonus can't
+ * exceed the base Acc (B364), so "2+4" counts as 4. A blank Acc is 0.
+ */
+export function parseAimAcc(acc) {
+  const [base = 0, ...extras] = (String(acc ?? '').match(/[+-]?\d+/g) ?? []).map(Number)
+  const scope = extras.reduce((sum, n) => sum + n, 0)
+  return base + Math.min(scope, base)
+}
+
 /**
  * # Actor Actions Class
  *
@@ -118,6 +131,8 @@ export class TokenActions {
     this.currentAim = this._getInitialAim()
     this.currentParry = this._getInitialParry()
     this.evaluateTurns = 0
+    this.evaluateTargetId = null
+    this.aimSpoiled = false
     this.readyTurns = 0
     this.moveTurns = 0
 
@@ -187,6 +202,8 @@ export class TokenActions {
     this.currentAim = savedTokenData.currentAim || this._getInitialAim()
     this.currentParry = savedTokenData.currentParry || this._getInitialParry()
     this.evaluateTurns = savedTokenData.evaluateTurns || 0
+    this.evaluateTargetId = savedTokenData.evaluateTargetId || null
+    this.aimSpoiled = !!savedTokenData.aimSpoiled
     this.readyTurns = savedTokenData.readyTurns || 0
     this.moveTurns = savedTokenData.moveTurns || 0
     this.blindAsDefault = savedTokenData.blindAsDefault !== null ? savedTokenData.blindAsDefault : game.user.isGM
@@ -223,6 +240,8 @@ export class TokenActions {
       currentAim: this.currentAim,
       currentParry: this.currentParry,
       evaluateTurns: this.evaluateTurns,
+      evaluateTargetId: this.evaluateTargetId,
+      aimSpoiled: this.aimSpoiled,
       readyTurns: this.readyTurns,
       moveTurns: this.moveTurns,
       blindAsDefault: this.blindAsDefault,
@@ -256,7 +275,7 @@ export class TokenActions {
     recurselist(this.actor.system.ranged, (rangedAttack, _k, _d) => {
       currentAim[_k] = {
         aimBonus: 0,
-        acc: parseInt(rangedAttack.acc),
+        acc: maneuverFixesOn() ? parseAimAcc(rangedAttack.acc) : parseInt(rangedAttack.acc),
         uuid: rangedAttack.uuid,
         name: rangedAttack.name,
         originalName: rangedAttack.originalName,
@@ -369,7 +388,10 @@ export class TokenActions {
       case MOVE_TWOTHIRDS:
         return Math.max(Math.floor((currentMove / 3) * 2), 1)
       case MOVE_FULL:
-        if (this.currentManeuver === 'move' && this.lastManeuvers[this.currentTurn]?.maneuver === 'move') {
+        // Sprint (B354): +20% from the second Move turn in a row. Frostrix fork: compare with the previous round;
+        // the original compared this round with itself, so the bonus applied from the first turn.
+        const previousRound = maneuverFixesOn() ? this.currentTurn - 1 : this.currentTurn
+        if (this.currentManeuver === 'move' && this.lastManeuvers[previousRound]?.maneuver === 'move') {
           return currentMove + Math.max(Math.floor(currentMove * 0.2), 1)
         }
 
@@ -483,34 +505,63 @@ export class TokenActions {
 
     const maneuverModifiers = []
 
+    const fixes = maneuverFixesOn()
+
     if (this.toHitBonus !== 0) {
       const signal = this.toHitBonus > 0 ? '+' : '-'
       const signalLabel = game.i18n.localize(signal === '+' ? 'GURPS.toHitBonus' : 'GURPS.toHitPenalty')
 
       if (this.currentManeuver === 'move_and_attack') {
         const rangedBulkLabel = game.i18n.localize('GURPS.modifiers_.moveAndAttackRangedBulk')
+        // Frostrix fork: the skill maximum of 9 applies to ranged attacks too (B548, asterisked modifiers).
+        const rangedMax = fixes ? ' *Max:9' : ''
 
         addModifier(
           `${signal}${Math.abs(this.toHitBonus)} ${signalLabel} *Max:9 #melee #maneuver @man:${this.currentManeuver}`
         )
         addModifier(
-          `${signal}${Math.abs(this.toHitBonus / 2)} ${rangedBulkLabel} #ranged #maneuver @man:${this.currentManeuver}`
+          `${signal}${Math.abs(this.toHitBonus / 2)} ${rangedBulkLabel}${rangedMax} #ranged #maneuver @man:${this.currentManeuver}`
         )
+      } else if (fixes && this.currentManeuver === 'aoa_determined') {
+        // Frostrix fork: All-Out Attack (Determined) is +4 in melee but +1 for ranged attacks (B365).
+        addModifier(`+4 ${signalLabel} #melee #maneuver @man:${this.currentManeuver}`)
+        addModifier(`+1 ${signalLabel} #ranged #maneuver @man:${this.currentManeuver}`)
       } else {
         addModifier(`${signal}${Math.abs(this.toHitBonus)} ${signalLabel} #hit #maneuver @man:${this.currentManeuver}`)
       }
     }
 
     if (this.evaluateTurns > 0) {
-      addModifier(`+${this.evaluateTurns} ${game.i18n.localize('GURPS.toHitBonus')} #hit #maneuver @man:evaluate`)
+      if (fixes) {
+        // Frostrix fork: Evaluate helps a melee attack on the evaluated foe only (B364).
+        const target = this.evaluateTargetId ? ` @evaltarget:${this.evaluateTargetId}` : ''
+        addModifier(
+          `+${this.evaluateTurns} ${game.i18n.localize('GURPS.toHitBonus')} #melee #maneuver @man:evaluate${target}`
+        )
+      } else {
+        addModifier(`+${this.evaluateTurns} ${game.i18n.localize('GURPS.toHitBonus')} #hit #maneuver @man:evaluate`)
+      }
     }
 
     if (this.defenseBonus !== 0) {
       const signal = this.defenseBonus > 0 ? '+' : '-'
       const signalLabel = game.i18n.localize(signal === '+' ? 'GURPS.toDefenseBonus' : 'GURPS.toDefensePenalty')
+      // Frostrix fork: Increased Dodge, Parry or Block gives +2 to that one defense only (B366).
+      const singleDefense = fixes ? { aod_dodge: '#dodge', aod_parry: '#parry', aod_block: '#block' } : {}
+      const defenseTags = singleDefense[this.currentManeuver] ?? '#parry #block #dodge'
 
       addModifier(
-        `${signal}${Math.abs(this.defenseBonus)} ${signalLabel} #parry #block #dodge #maneuver @man:${this.currentManeuver}`
+        `${signal}${Math.abs(this.defenseBonus)} ${signalLabel} ${defenseTags} #maneuver @man:${this.currentManeuver}`
+      )
+    }
+
+    // Frostrix fork: All-Out Attack (Strong) adds +2 damage, or +1 per die if more, to a melee attack (B365). The
+    // per-die amount is worked out when the damage is rolled (GurpsActor.addTaggedRollModifiers).
+    if (fixes && this.currentManeuver === 'aoa_strong') {
+      const taggedSettings = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_USE_TAGGED_MODIFIERS)
+      const damageTag = taggedSettings.allDamageRolls.split(',')[0].trim() || 'damage'
+      addModifier(
+        `+2 ${game.i18n.localize('GURPS.frostrixStrongDamage')} #${damageTag} #maneuver @man:${this.currentManeuver}`
       )
     }
 
@@ -589,6 +640,10 @@ export class TokenActions {
 
     // Frostrix fork: a mid-turn change from the maneuver window keeps what was already used this turn.
     if (!keepTurnUsage) this.resetTurnValues()
+
+    // Frostrix fork: removeModifiers above took away every maneuver bonus (Aim, Evaluate, the new maneuver's own);
+    // they're put back at the end of this method instead of waiting for the next turn or attack.
+    const fixes = maneuverFixesOn()
 
     switch (this.currentManeuver) {
       case 'do_nothing':
@@ -680,6 +735,32 @@ export class TokenActions {
         break
     }
 
+    if (fixes) await this.addModifiers()
+    await this.save()
+  }
+
+  /**
+   * Frostrix fork: the token the controlling user has targeted (a connected player who owns this actor, else the GM),
+   * used to tie Evaluate to one foe. Null if there's no target.
+   */
+  _controllerTargetId() {
+    const owner = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER
+    const players = game.users.filter(u => u.active && !u.isGM && this.actor.testUserPermission(u, owner))
+    const users = players.length ? players : game.users.filter(u => u.active && u.isGM)
+    for (const user of users) {
+      const target = user.targets?.first?.() ?? Array.from(user.targets ?? [])[0]
+      if (target) return target.id
+    }
+    return null
+  }
+
+  /**
+   * Frostrix fork: aim is spoiled (B364). The bonuses built up so far are lost, and a token still on Aim starts over.
+   */
+  async spoilAim() {
+    this.currentAim = this._getInitialAim()
+    this.aimSpoiled = true
+    await this.addModifiers()
     await this.save()
   }
 
@@ -744,12 +825,24 @@ export class TokenActions {
           console.log(`Add +1 Evaluate bonus to ${this.token.name})`)
         }
 
+        // Frostrix fork: the bonus builds up against one foe; evaluating someone else starts again at +1.
+        if (maneuverFixesOn()) {
+          const target = this._controllerTargetId()
+          if (target && this.evaluateTargetId && target !== this.evaluateTargetId) this.evaluateTurns = 1
+          if (target) this.evaluateTargetId = target
+        }
+
         break
       case 'move':
         this.moveTurns += 1
         console.log(`Add +1 Move bonus to ${this.token.name})`)
         break
       case 'aim':
+        // Frostrix fork: aim spoiled last turn (injury or active defense): that turn doesn't count.
+        if (this.aimSpoiled) {
+          this.currentAim = this._getInitialAim()
+          break
+        }
         Object.keys(this.currentAim).map(key => {
           const aim = this.currentAim[key]
 
@@ -771,6 +864,8 @@ export class TokenActions {
     if (lastManeuver !== 'evaluate' && this.evaluateTurns > 0) {
       this.evaluateTurns = 0
     }
+    if (lastManeuver !== 'evaluate') this.evaluateTargetId = null
+    this.aimSpoiled = false
 
     if (lastManeuver !== 'aim') {
       this.currentAim = this._getInitialAim()
@@ -810,6 +905,13 @@ export class TokenActions {
     const NoDefense = `<i class="fa-solid fa-ban cant-do-icon" title="Can Not Defend"></i>`
 
     let icon
+
+    // Frostrix fork: icons that disagreed with what the maneuver allows. Feint rolls weapon skill (its Quick
+    // Contest counts as the attack roll); Wait doesn't move until it's triggered.
+    if (maneuverFixesOn()) {
+      if (maneuverName === 'feint') return `${step}${canAttack}${canDefend}`
+      if (maneuverName === 'wait') return `${noMove}${canAttack}${canDefend}`
+    }
 
     switch (maneuverName) {
       case 'do_nothing':

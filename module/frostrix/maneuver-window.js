@@ -40,10 +40,14 @@ const MANEUVER_GROUPS = [
   },
   {
     legend: 'GURPS.frostrixManeuverGroupAllOutDefense',
-    ids: ['allout_defense', 'aod_dodge', 'aod_parry', 'aod_block', 'aod_double'],
+    // Plain All-Out Defense is left out: the Increased Dodge/Parry/Block versions cover it, each with its own +2.
+    ids: ['aod_dodge', 'aod_parry', 'aod_block', 'aod_double'],
   },
   { legend: 'GURPS.frostrixManeuverGroupOther', ids: null },
 ]
+
+// Not offered in this window (still in the token HUD and combat tracker menus).
+const HIDDEN_MANEUVERS = ['allout_defense']
 
 // Status effects grouped by their "order" in module/effects/effects.js. Postures are found by type instead.
 const STATUS_GROUPS = [
@@ -163,7 +167,7 @@ export class ManeuverWindow extends foundry.applications.api.HandlebarsApplicati
 
     // Maneuvers the world has in play, grouped.
     const inPlay = Maneuvers.getAllInPlay()
-    const listed = new Set(MANEUVER_GROUPS.flatMap(g => g.ids ?? []))
+    const listed = new Set([...MANEUVER_GROUPS.flatMap(g => g.ids ?? []), ...HIDDEN_MANEUVERS])
     const toEntry = id => {
       const data = inPlay[id].data
       return {
@@ -243,6 +247,12 @@ export class ManeuverWindow extends foundry.applications.api.HandlebarsApplicati
     await token.setManeuver(id, { keepTurnUsage: true })
     await token.drawEffects?.()
     ui.combat?.render()
+    // Change Posture: show the Status tab, where the postures are, instead of closing.
+    if (id === 'change_posture') {
+      this.tab = 'status'
+      await this.render()
+      return
+    }
     // Picking a new maneuver closes the window, on this client only. Anyone else with it open (e.g. the GM) just
     // sees it update through the hooks below.
     await this.close()

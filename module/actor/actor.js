@@ -3266,11 +3266,31 @@ export class GurpsActor extends Actor {
 
           const maneuverMatch = userMod.match(/^[+-]\d+(.*?)(?=[#@])/)
           let desc = maneuverMatch ? maneuverMatch[1].trim() : ''
-          if (maneuverMod !== DEFAULT_PENALTY)
+          if (maneuverMod !== DEFAULT_PENALTY) {
             desc = game.i18n.localize('GURPS.modifiers_.moveAndAttackBulkPenaltyApplied')
+            // Frostrix fork: keep the skill maximum of 9 when the Bulk text replaces the description.
+            if (userMod.includes('*Max:9')) desc += ' *Max:9'
+          }
 
           if (maneuverMod !== 0) await GURPS.ModifierBucket.addModifier(maneuverMod.toString(), desc, undefined, true)
           continue
+        }
+
+        // Frostrix fork: Evaluate's bonus only counts against the evaluated foe (when the roller has targets).
+        const evalTarget = userMod.match(/@evaltarget:(\S+)/)?.[1]
+        if (canApply && evalTarget && game.user.targets.size > 0) {
+          canApply = Array.from(game.user.targets).some(t => t.id === evalTarget)
+        }
+
+        // Frostrix fork: All-Out Attack (Strong) is +2 damage or +1 per die, whichever is more, for melee only.
+        if (canApply && userMod.includes('@man:aoa_strong')) {
+          const atk = attack ?? optionalArgs?.obj
+          const isRanged = !!atk && atk.reach === undefined && (atk.acc !== undefined || atk.range !== undefined)
+          if (isRanged) continue
+          const dice = parseInt(String(atk?.damage ?? chatThing ?? '').match(/(\d+)d/)?.[1] ?? '0') || 0
+          const desc = userMod.match(/^[+-]\d+(.*?)(?=[#@])/)?.[1].trim() || ''
+          await GURPS.ModifierBucket.addModifier(`+${Math.max(2, dice)}`, desc, undefined, true)
+          break
         }
 
         if (canApply) {

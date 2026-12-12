@@ -41,7 +41,12 @@ const getFrostrixGroups = () => [
   },
   {
     legend: 'GURPS.frostrixGroupCombat',
-    settings: [Settings.SETTING_MANEUVER_WINDOW, Settings.SETTING_MANEUVER_WINDOW_AUTO_OPEN],
+    settings: [
+      Settings.SETTING_MANEUVER_WINDOW,
+      Settings.SETTING_MANEUVER_WINDOW_AUTO_OPEN,
+      Settings.SETTING_MANEUVER_RULE_FIXES,
+      Settings.SETTING_AIM_INTERRUPT,
+    ],
   },
   {
     legend: 'GURPS.frostrixGroupStatus',

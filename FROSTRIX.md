@@ -254,6 +254,24 @@ Roll parries from the token's sheet or Quick Roll so the penalty is tracked on t
 - With **Open the Maneuvers & Status window when a turn starts** on, a closed window opens on the token whose turn starts, for its owners. The GM gets it for combatants no connected player owns.
 - The token HUD maneuver palette and the combat tracker maneuver menu work as before.
 
+### 6.7 Maneuver rules
+
+With **Corrected maneuver rules** on:
+
+- A maneuver's bonuses (and kept Aim/Evaluate bonuses) apply as soon as it's picked. Before, picking any maneuver removed them until the next turn or attack.
+- **Aim:** Acc includes a scope ("3+1" = 4), and the scope can't add more than the base Acc. A blank Acc counts as 0, so set Acc in GCS (Innate Attacks are usually Acc 3).
+- **Evaluate:** the bonus applies to melee attacks only, against the foe targeted while evaluating. Evaluating someone else starts again at +1.
+- **Move:** Sprint's +20% starts on the second Move turn in a row.
+- **Move and Attack:** ranged attacks also have a skill maximum of 9.
+- **All-Out Attack:** Determined is +4 melee / +1 ranged. Strong adds +2 damage or +1 per die (melee). Ranged allows half Move.
+- **All-Out Defense:** Increased Dodge/Parry/Block give +2 to that defense only. Plain All-Out Defense (all three) is left out of the Maneuvers & Status window.
+- Feint and Wait tooltip icons match what they allow.
+- Maneuvers already on a token keep their old move until picked again.
+
+With **Aim is spoiled by defending or injury** on (B364), while on Aim: an active defense spoils the aim; being injured asks for a Will roll, and failing it spoils the aim. A spoiled aim loses its bonus, and that turn doesn't count toward the next one.
+
+In the Maneuvers & Status window, **Change Posture** switches to the Status tab instead of closing.
+
 ## 7. Night Energy
 
 1. On a scene, click **Transition to Darkness**. A scene counts as night when its darkness reaches the threshold in Frostrix Fork Settings (default 1, full darkness).
@@ -306,6 +324,8 @@ All of these are in **Game Settings → GURPS 4e Game Aid (Unofficial) → Frost
 | Damage | Critical attacks and spells double the next damage roll | Critical damage (6.2) |
 | Combat | Maneuvers & Status window | Combat tracker button and window (6.6) |
 | Combat | Open the Maneuvers & Status window when a turn starts | Auto-open on turn start (6.6) |
+| Combat | Corrected maneuver rules | Maneuver fixes (6.7) |
+| Combat | Aim is spoiled by defending or injury | Losing aim (6.7) |
 | Status Effects | Correct Move and Dodge for statuses and maneuvers | Move 0 on Do Nothing/Sit, Dodge halving order, Tired ST rounding, quick-roll Dodge (8) |
 | Status Effects | Explain a halved Dodge in the roll dialog | "Dodge 9 halved to 5" line (8) |
 | Status Effects | Corrected status modifiers | Stun, Drowsy, Nausea, Severe Pain −5, once-per-roll modifiers (8) |

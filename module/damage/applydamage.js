@@ -15,6 +15,7 @@ import { GurpsActor } from '../actor/actor.js'
 import { TokenActions } from '../token-actions.js'
 import { CompositeDamageCalculator } from './damagecalculator.js'
 import { checkChannelingInterrupt } from '../frostrix/channeling.js'
+import { checkAimInterrupt } from '../frostrix/aim.js'
 
 const simpleDialogHeight = 160
 
@@ -811,6 +812,8 @@ export default class ApplyDamageDialog extends Application {
 
     // Frostrix fork: being injured while channeling a spell calls for a Will-3 roll.
     if (injury > 0 && path === 'system.HP') checkChannelingInterrupt(this.actor, 'injured')
+    // Frostrix fork: being injured while aiming calls for a Will roll (B364).
+    if (injury > 0 && path === 'system.HP') checkAimInterrupt(this.actor, 'injured')
 
     this._renderTemplate('chat-damage-results.hbs', data).then(html => {
       let speaker = ChatMessage.getSpeaker(game.user)

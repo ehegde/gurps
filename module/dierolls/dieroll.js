@@ -3,6 +3,7 @@ import * as Settings from '../../lib/miscellaneous-settings.js'
 import { TokenActions } from '../token-actions.js'
 import { isCritDamageEnabled, isPlain3d6Crit, recordAttackOrSpellRoll } from '../frostrix/crit-damage.js'
 import { checkChannelingInterrupt, interruptKindForRoll } from '../frostrix/channeling.js'
+import { checkAimInterrupt } from '../frostrix/aim.js'
 import { getTokenForActor } from '../utilities/token.js'
 import { computePotentialHits } from './compute-potential-hits.js'
 
@@ -765,6 +766,8 @@ async function _doRoll({
   // Frostrix fork: an attack, spell or defense roll while channeling a spell calls for a Will-3 roll.
   const interruptKind = isTargeted ? interruptKindForRoll(chatthing, !!optionalArgs.frostrixCritArms) : null
   if (interruptKind && actor instanceof Actor) await checkChannelingInterrupt(actor, interruptKind)
+  // Frostrix fork: an active defense spoils an Aim (B364).
+  if (interruptKind === 'defense' && actor instanceof Actor) await checkAimInterrupt(actor, 'defense')
 
   if (isTargeted && !!optionalArgs.action) {
     let users = actor.isSelf ? [] : actor.getOwners()
