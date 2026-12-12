@@ -20,7 +20,12 @@ export default class GurpsActiveEffect extends ActiveEffect {
    * @param {*} _user
    */
   static _apply(actor, change, _options, _user) {
-    if (change.key === 'system.conditions.maneuver') actor.replaceManeuver(change.value)
+    // Frostrix fork: Stunned effects saved before the fix carry tags after the maneuver id
+    // ("do_nothing #stun @combatmod"), which matched no maneuver, so stun never forced Do Nothing.
+    if (change.key === 'system.conditions.maneuver') {
+      const fix = game.settings.get('gurps', 'frostrix-status-modifier-fixes')
+      actor.replaceManeuver(fix ? String(change.value).split(/\s/)[0] : change.value)
+    }
     else if (change.key === 'system.conditions.posture') actor.replacePosture(change)
   }
 

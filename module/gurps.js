@@ -31,7 +31,7 @@ import { GurpsActor } from './actor/actor.js'
 import { prepareRemoveKey } from './actor/deletion.js'
 import { GurpsActorModernSheet, GurpsActorNpcModernSheet } from './actor/modern/index.js'
 import RegisterChatProcessors from './chat/chat-processors.js'
-import { addBucketToDamage, doRoll } from './dierolls/dieroll.js'
+import { addBucketToDamage, confirmIncapacitatedRoll, doRoll } from './dierolls/dieroll.js'
 import TriggerHappySupport from './effects/triggerhappy.js'
 import { AddImportEquipmentButton } from './item-import.js'
 import { GurpsItemSheet } from './item-sheet.js'
@@ -1384,6 +1384,12 @@ if (!globalThis.GURPS) {
           .map(t => t.document?.name ?? t.name)
           .filter(n => !!n)
         opt.frostrixCritArms = true
+      }
+
+      // Frostrix fork: a helpless caster (Agony, Disabled, Pinned) is asked before the payment dialog.
+      if (action.isSpellOnly && actor) {
+        if (!(await confirmIncapacitatedRoll(actor, action, chatthing))) return false
+        opt.frostrixIncapacitatedChecked = true
       }
 
       if (opt.obj?.checkotf && !(await GURPS.executeOTF(opt.obj.checkotf, false, event, actor))) return false

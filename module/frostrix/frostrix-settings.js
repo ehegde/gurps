@@ -40,6 +40,17 @@ const getFrostrixGroups = () => [
     ],
   },
   {
+    legend: 'GURPS.frostrixGroupStatus',
+    settings: [
+      Settings.SETTING_STATUS_MOVE_DODGE_FIX,
+      Settings.SETTING_STATUS_DODGE_HALVED_NOTE,
+      Settings.SETTING_STATUS_MODIFIER_FIXES,
+      Settings.SETTING_STATUS_BAD_MODIFIERS,
+      Settings.SETTING_STATUS_INCAPACITATED,
+      Settings.SETTING_STATUS_ONETHIRD_ALL_UPDATES,
+    ],
+  },
+  {
     legend: 'GURPS.frostrixGroupNight',
     settings: [Settings.SETTING_NIGHT_ENERGY, Settings.SETTING_NIGHT_ENERGY_THRESHOLD],
   },
@@ -116,16 +127,28 @@ export class FrostrixForkSettings extends foundry.applications.api.HandlebarsApp
 
   static async #onSubmit(_event, _form, formData) {
     const data = formData.object
+    let needsReload = false
     for (const group of getFrostrixGroups()) {
       for (const key of group.settings) {
         const config = game.settings.settings.get(`${Settings.SYSTEM_NAME}.${key}`)
+        const oldValue = game.settings.get(Settings.SYSTEM_NAME, key)
+        let newValue
         if (config?.type === Number) {
           const number = Number(data[key])
-          await game.settings.set(Settings.SYSTEM_NAME, key, Number.isFinite(number) ? number : config.default)
+          newValue = Number.isFinite(number) ? number : config.default
         } else {
-          await game.settings.set(Settings.SYSTEM_NAME, key, !!data[key])
+          newValue = !!data[key]
         }
+        if (newValue === oldValue) continue
+        await game.settings.set(Settings.SYSTEM_NAME, key, newValue)
+        if (config?.requiresReload) needsReload = true
       }
+    }
+    // Settings saved through game.settings.set don't trigger Foundry's reload prompt, so ask here.
+    if (needsReload) {
+      const reloadConfirm = foundry.applications.settings?.SettingsConfig?.reloadConfirm
+      if (reloadConfirm) await reloadConfirm({ world: true })
+      else ui.notifications.warn(game.i18n.localize('GURPS.frostrixReloadNeeded'))
     }
   }
 }

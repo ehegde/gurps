@@ -56,6 +56,7 @@ Every character and NPC with Energy or Barrier needs these templates. A GCS impo
 | Damage: Blunt Trauma | Off | Replaced by FROSTRIX Blunt Trauma. It's switched off automatically once per world. |
 | Automatically Add Cumulative Parry Penalties | On | Parry penalties in combat (section 6.4). |
 | Use Tagged Modifiers → Auto Add | On | Needed for the parry penalties to reach the roll. |
+| Status Effects: Auto Reeling and Tired | On | Otherwise Reeling and Tired must be toggled by hand. |
 | Use Physical Dice | Off | Only turn on for testing (section 10). |
 
 ### 2.4 Token rotation (optional)
@@ -260,6 +261,21 @@ Roll parries from the token's sheet or Quick Roll so the penalty is tracked on t
 - **GCS portraits:** import correctly ("invalid base64 data" fixed).
 - **Rolling:** no longer warns "Token is not linked to an actor".
 - **Game Paused:** the logo is shown larger.
+- **Switching sheets** (Full ↔ Editor): fixed a race that could leave the sheet unable to open again until a browser refresh.
+- **Status effects (GURPS 4e fixes):**
+  - Do Nothing / Sit now give Move 0 (and Sprint 0). Before, Move 0 was replaced with full Basic Move, so a Reeling or Tired token on Do Nothing showed full Move.
+  - Reeling / Tired halve Dodge *after* the encumbrance penalty (B419, B426). Tired's ST halving rounds up.
+  - Stun applies its Do Nothing maneuver correctly.
+  - Drowsy gives −2 to self-control (not perception). Nausea's −2 also applies to skills, spells and attacks. Severe Pain (2nd variant) gives −5.
+  - Each tagged modifier applies once per roll.
+  - Quick-roll Dodge uses the current (halved, encumbered) Dodge.
+  - "Status Effects: Auto Reeling and Tired" also catches HP/FP changes from nested updates.
+  - The Dodge roll dialog explains a halved Dodge ("Dodge 9 halved to 5 (Reeling)").
+  - Basic Abstract Difficulty statuses (BAD −5 to +5, GURPS Action 2) add their number to skill rolls.
+  - Agony and Disabled force Do Nothing in combat. Attack, Dodge, Parry, Block and spell rolls with Agony, Disabled or Pinned ask for confirmation (spells ask before the Energy/HP dialog).
+  - Posture Move penalties still apply only in combat (unchanged).
+  - Changed status definitions only affect newly toggled effects: toggle existing ones off and on.
+  - Each item has a toggle in the Status Effects group (section 9). Changing those needs a reload; the dialog offers it.
 
 ## 9. Settings reference
 
@@ -276,6 +292,12 @@ All of these are in **Game Settings → GURPS 4e Game Aid (Unofficial) → Frost
 | Damage | Barrier absorbs damage first (default) | Whether the Barrier box starts checked (6.3) |
 | Damage | FROSTRIX Blunt Trauma (default) | Whether the Blunt Trauma box starts checked (6.4) |
 | Damage | Critical attacks and spells double the next damage roll | Critical damage (6.2) |
+| Status Effects | Correct Move and Dodge for statuses and maneuvers | Move 0 on Do Nothing/Sit, Dodge halving order, Tired ST rounding, quick-roll Dodge (8) |
+| Status Effects | Explain a halved Dodge in the roll dialog | "Dodge 9 halved to 5" line (8) |
+| Status Effects | Corrected status modifiers | Stun, Drowsy, Nausea, Severe Pain −5, once-per-roll modifiers (8) |
+| Status Effects | Basic Abstract Difficulty statuses modify skill rolls | BAD statuses (8) |
+| Status Effects | Agony, Unconscious and Pinned: no attacks or defenses | Do Nothing and roll confirmation (8) |
+| Status Effects | Auto Reeling and Tired: catch every HP/FP change | Nested-update detection (8) |
 | Night | Double Energy at night | Night Energy (7) |
 | Night | Night darkness threshold | Darkness level that counts as night, 0 to 1 (default 1) |
 

@@ -771,7 +771,40 @@ const _getActiveEffectsData = function (id) {
   const spellTag = taggedModifiersSetting.allSpellRolls.split(',')[0]
   const skillTag = taggedModifiersSetting.allSkillRolls.split(',')[0]
 
+  // Frostrix fork toggles. Read once at startup, when the status definitions are built (the settings need a reload).
+  const modifierFixes = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MODIFIER_FIXES)
+  const badModifiers = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_BAD_MODIFIERS)
+  const incapacitated = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_INCAPACITATED)
+
+  // Frostrix fork: Agony (B428) and unconsciousness leave you helpless, so they force Do Nothing, like stun.
+  const doNothing = {
+    changes: [{ key: 'system.conditions.maneuver', value: 'do_nothing', type: 'custom', noTags: true }],
+  }
+
+  // Frostrix fork: Basic Abstract Difficulty (Action 2) modifies skill rolls. The value is the status name, which
+  // starts with the number ("-5 Basic Abstract Difficulty"). Without tags it never reached any roll.
+  // The modifier keys can't contain '.', '-' or '+' (the roll code finds them with /GURPS.\w+/).
+  const badEffects = badModifiers
+    ? Object.fromEntries(
+        [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].map(n => [
+          `bad${n > 0 ? '+' : ''}${n}`,
+          {
+            changes: [
+              {
+                key: 'system.conditions.self.modifiers',
+                value: `GURPS.modifierStatusBad${n > 0 ? 'Plus' : 'Minus'}${Math.abs(n)}`,
+                type: 'add',
+                tags: [skillTag],
+              },
+            ],
+          },
+        ])
+      )
+    : {}
+
   const activeEffectsData = {
+    ...badEffects,
+    ...(incapacitated ? { agony: doNothing, disabled: foundry.utils.deepClone(doNothing) } : {}),
     shock1: {
       changes: [
         {
@@ -913,7 +946,8 @@ const _getActiveEffectsData = function (id) {
           key: 'system.conditions.self.modifiers',
           value: 'GURPS.modifierAfflictionNausea',
           type: 'add',
-          tags: [attributesTag],
+          // Frostrix fork: B428 Nauseated is -2 to all attributes and skills, so skills, spells and attacks too.
+          tags: modifierFixes ? [attributesTag, skillTag, spellTag, hitTag] : [attributesTag],
         },
         {
           key: 'system.conditions.self.modifiers',
@@ -974,7 +1008,8 @@ const _getActiveEffectsData = function (id) {
           key: 'system.conditions.self.modifiers',
           value: 'GURPS.modifierAfflictionDrowsy',
           type: 'add',
-          tags: [dxTag, iqTag, perTag],
+          // Frostrix fork: B428 Drowsy is -2 to DX, IQ and self-control rolls (it had Per instead of self-control).
+          tags: modifierFixes ? [dxTag, iqTag, crTag] : [dxTag, iqTag, perTag],
         },
       ],
       flags: {
@@ -1079,7 +1114,7 @@ const _getActiveEffectsData = function (id) {
           tags: [dxTag, iqTag, crTag],
         },
       ],
-      flag: {
+      flags: {
         gurps: {
           effect: { requiresConfig: true, pdfref: 'GURPS.pdfHazardPain' },
         },
@@ -1090,6 +1125,22 @@ const _getActiveEffectsData = function (id) {
         {
           key: 'system.conditions.self.modifiers',
           value: 'GURPS.modifierAfflictionSevere',
+          type: 'add',
+          tags: [dxTag, iqTag, crTag],
+        },
+      ],
+      flags: {
+        gurps: {
+          effect: { requiresConfig: true, pdfref: 'GURPS.pdfHazardPain' },
+        },
+      },
+    },
+    // Frostrix fork: the "Severe Pain (-5)" status applied nothing.
+    severe_pain2: {
+      changes: [
+        {
+          key: 'system.conditions.self.modifiers',
+          value: 'GURPS.modifierAfflictionSevere5',
           type: 'add',
           tags: [dxTag, iqTag, crTag],
         },
@@ -1161,9 +1212,18 @@ const _getActiveEffectsData = function (id) {
     },
   }
 
+  if (!modifierFixes) delete activeEffectsData.severe_pain2
+
   let data = activeEffectsData[id]
 
   data?.changes.map(change => {
+    // Frostrix fork: tags only belong on modifier lists. Appending them to other values (e.g. stun's maneuver id)
+    // broke those values.
+    if ((modifierFixes || change.noTags) && !String(change.key).endsWith('.modifiers')) {
+      delete change.noTags
+      return change
+    }
+
     const tags = [`#${id}`, ...(change.tags || []).map(tag => `#${tag}`)].join(' ')
 
     change.value = `${change.value} ${tags} @combatmod`

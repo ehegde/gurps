@@ -129,6 +129,12 @@ export class GurpsActor extends Actor {
       this._sheet = null
       delete this.apps[sheet.appId]
       await this.setFlag('core', 'sheetClass', newSheet)
+      // Frostrix fork: the flag update starts Foundry's own async _onSheetChange, which closes this document's apps
+      // and clears the cached sheet. If that finished after the new sheet started rendering, the new sheet was closed
+      // mid-render and stayed cached in a broken state, so later double-clicks failed in bringToTop
+      // ("getComputedStyle: Argument 1 is not an object") until a browser refresh. Waiting for the same cleanup here
+      // makes sure the new sheet is created after it.
+      await this._onSheetChange?.({ sheetOpen: false })
       this.ignoreRender = false
       this.sheet.render(true)
     }
@@ -396,7 +402,12 @@ export class GurpsActor extends Actor {
     if (!this.system.equippedparry) this.system.equippedparry = this.getEquippedParry()
     if (!this.system.equippedblock) this.system.equippedblock = this.getEquippedBlock()
     // Catch for older actors that may not have these values set.
-    if (!this.system.currentmove) this.system.currentmove = parseInt(this.system.basicmove.value.toString())
+    // Frostrix fork: only when the value is missing. A Move of 0 is real (Do Nothing, Sit, stunned); treating it as
+    // missing replaced it with the full, unhalved Basic Move.
+    const isMissing = value => value === undefined || value === null || value === '' || Number.isNaN(Number(value))
+    const moveFix = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MOVE_DODGE_FIX)
+    if (moveFix ? isMissing(this.system.currentmove) : !this.system.currentmove) this.system.currentmove = parseInt(this.system.basicmove.value.toString())
+    // Dodge is never legitimately 0 (it's at least 1), and it starts at 0 before encumbrance sets it.
     if (!this.system.currentdodge && this.system.dodge.value)
       this.system.currentdodge = parseInt(this.system.dodge.value.toString())
     if (!this.system.currentflight) this.system.currentflight = parseFloat(this.system.basicspeed.value.toString()) * 2
@@ -421,7 +432,12 @@ export class GurpsActor extends Actor {
     for (const attr in data.attributes) {
       if (typeof data.attributes[attr] === 'object' && data.attributes[attr] !== null)
         if (isNaN(data.attributes[attr].import)) data.attributes[attr].value = 0
-        else data.attributes[attr].value = parseInt(data.attributes[attr].import)
+        // Frostrix fork: round up. Very tired (B426) halves ST "round up"; its effect multiplies ST by 0.5, and
+        // parseInt rounded that down (ST 11 became 5, not 6). Whole numbers are unaffected.
+        else
+          data.attributes[attr].value = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MOVE_DODGE_FIX)
+            ? Math.ceil(Number(data.attributes[attr].import))
+            : parseInt(data.attributes[attr].import)
     }
     // After all of the attributes are copied over, apply tired to ST
     // if (!!data.conditions.exhausted)
@@ -786,17 +802,29 @@ export class GurpsActor extends Actor {
     if (!!encs) {
       const level0 = encs[zeroFill(0)] // if there are encumbrances, there will always be a level0
       const basicMove = parseInt(level0.move)
-      let effectiveDodge = isNaN(parseInt(level0.dodge)) ? '–' : parseInt(level0.dodge) + data.currentdodge
+      const baseDodge = isNaN(parseInt(level0.dodge)) ? NaN : parseInt(level0.dodge) + data.currentdodge
       let effectiveSprint = this._getSprintMove()
 
-      if (isReeling) {
-        effectiveDodge = isNaN(effectiveDodge) ? '–' : Math.ceil(effectiveDodge / 2)
-        effectiveSprint = Math.ceil(effectiveSprint / 2)
+      // Reeling (B419) and very tired (B426) each halve Dodge, rounding up. "Your Dodge" already includes the
+      // encumbrance penalty, so the halving comes after it (Frostrix fork: it used to halve first, then subtract).
+      const halveDodge = dodge => {
+        if (isReeling) dodge = Math.ceil(dodge / 2)
+        if (isTired) dodge = Math.ceil(dodge / 2)
+        return dodge
       }
 
-      if (isTired) {
-        effectiveDodge = isNaN(effectiveDodge) ? '–' : Math.ceil(effectiveDodge / 2)
-        effectiveSprint = Math.ceil(effectiveSprint / 2)
+      if (isReeling) effectiveSprint = Math.ceil(effectiveSprint / 2)
+      if (isTired) effectiveSprint = Math.ceil(effectiveSprint / 2)
+
+      // Frostrix fork: with no level marked current (e.g. a mook, or encumbrance never calculated), use No
+      // encumbrance, so Move and Dodge are still derived (and halved) instead of keeping a stale saved value.
+      const moveFix = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MOVE_DODGE_FIX)
+      const anyCurrent = !moveFix || Object.values(encs).some(enc => enc.current)
+      const dodgeFor = level => {
+        if (isNaN(baseDodge)) return '–'
+        // Original order (fix off): halve first, then subtract encumbrance.
+        if (!moveFix) return Math.max(1, halveDodge(baseDodge) - level)
+        return Math.max(1, halveDodge(baseDodge - level))
       }
 
       for (let enckey in encs) {
@@ -809,18 +837,32 @@ export class GurpsActor extends Actor {
         const move = currentMove(basicMove, parseInt(enc.level), { reeling: isReeling, exhausted: isTired })
 
         enc.currentmove = this._getCurrentMove(move, parseInt(enc.level))
-        enc.currentdodge = isNaN(effectiveDodge) ? '–' : Math.max(1, effectiveDodge - parseInt(enc.level))
-        enc.currentsprint = Math.max(enc.currentmove + 1, Math.floor(effectiveSprint * threshold))
+        enc.currentdodge = dodgeFor(parseInt(enc.level))
+        // Frostrix fork: a maneuver or posture that allows no movement (Do Nothing, Sit) allows no sprint either.
+        enc.currentsprint =
+          moveFix && enc.currentmove === 0
+            ? 0
+            : Math.max(enc.currentmove + 1, Math.floor(effectiveSprint * threshold))
         enc.currentmovedisplay = enc.currentmove
 
         // TODO remove additionalresources.showflightmove
         // if (!!data.additionalresources?.showflightmove)
         enc.currentmovedisplay = this._isEnhancedMove() ? enc.currentmove + '/' + enc.currentsprint : enc.currentmove
-        if (enc.current) {
+        if (enc.current || (!anyCurrent && enckey === zeroFill(0))) {
           // Save the global move/dodge
           data.currentmove = enc.currentmove
           data.currentdodge = enc.currentdodge
           data.currentsprint = enc.currentsprint
+          // Frostrix fork: remembered so the roll dialog can explain a halved Dodge.
+          this.frostrixDodgeHalving =
+            (isReeling || isTired) && !isNaN(baseDodge)
+              ? {
+                  before: Math.max(1, baseDodge - parseInt(enc.level)),
+                  after: enc.currentdodge,
+                  reeling: isReeling,
+                  tired: isTired,
+                }
+              : null
         }
       }
     }
@@ -1047,9 +1089,13 @@ export class GurpsActor extends Actor {
    * @remarks If no document has actually been updated, the returned {@link Promise} resolves to `undefined`.
    */
   async update(data, context) {
-    if (game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_AUTOMATIC_ONETHIRD)) {
-      if (data.hasOwnProperty('system.HP.value')) {
-        let flag = data['system.HP.value'] < this.system.HP.max / 3
+    if (game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_AUTOMATIC_ONETHIRD) && data && !Array.isArray(data)) {
+      // Frostrix fork: also detect nested updates like { system: { HP: { value } } }.
+      const flat = game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_ONETHIRD_ALL_UPDATES)
+        ? foundry.utils.flattenObject(data)
+        : data
+      if (flat.hasOwnProperty('system.HP.value')) {
+        let flag = flat['system.HP.value'] < this.system.HP.max / 3
         if (!!this.system.conditions.reeling != flag) {
           this.toggleStatusEffect('reeling', { active: flag })
 
@@ -1064,8 +1110,8 @@ export class GurpsActor extends Actor {
           ui.combat?.render()
         }
       }
-      if (data.hasOwnProperty('system.FP.value')) {
-        let flag = data['system.FP.value'] < this.system.FP.max / 3
+      if (flat.hasOwnProperty('system.FP.value')) {
+        let flag = flat['system.FP.value'] < this.system.FP.max / 3
         if (!!this.system.conditions.exhausted != flag) {
           this.toggleStatusEffect('exhausted', { active: flag })
 
@@ -3025,7 +3071,10 @@ export class GurpsActor extends Actor {
             data.dodge = {
               symbol: 'dodge',
               label: game.i18n.localize(`GURPS.dodge`),
-              value: enc.dodge,
+              // Frostrix fork: use the encumbrance-adjusted (and Reeling/Tired-halved) Dodge.
+              value: game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MOVE_DODGE_FIX)
+                ? (enc.currentdodge ?? enc.dodge)
+                : enc.dodge,
               otf: `dodge`,
             }
           }
@@ -3229,6 +3278,8 @@ export class GurpsActor extends Actor {
           const desc = userMod.match(regex)?.[1].trim() || ''
           const mod = userMod.match(/[-+]\d+/)?.[0] || '0'
           await GURPS.ModifierBucket.addModifier(mod, desc, undefined, true)
+          // Frostrix fork: apply each modifier once, even when several of its tags match this roll.
+          if (game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_MODIFIER_FIXES)) break
         }
       }
     }

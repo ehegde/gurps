@@ -98,6 +98,57 @@ export const addBucketToDamage = (formula, addDamageType = true) => {
   return newDice
 }
 
+// Frostrix fork: statuses that leave no attacks or active defenses (Agony B428, unconscious, pinned B370).
+const INCAPACITATING_STATUSES = ['agony', 'disabled', 'pinned']
+
+const attributeRef = (action, chatthing) =>
+  action?.type === 'attribute'
+    ? String(chatthing).split('@').pop().slice(0, -1).replace(/"/g, '').trim().split(/\s/)[0].toLowerCase()
+    : ''
+
+const isDodgeRoll = (action, chatthing) => attributeRef(action, chatthing) === 'dodge'
+
+const isAttackOrDefenseRoll = (action, chatthing) =>
+  ['attack', 'weapon-parry', 'weapon-block'].includes(action?.type) ||
+  ['dodge', 'parry', 'block'].includes(attributeRef(action, chatthing))
+
+/**
+ * Frostrix fork: asks before an attack or active defense by an actor who can't make one. Returns true to roll.
+ */
+export async function confirmIncapacitatedRoll(actor, action, chatthing) {
+  if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_INCAPACITATED)) return true
+  if (!isAttackOrDefenseRoll(action, chatthing) && !action?.isSpellOnly) return true
+  const status = INCAPACITATING_STATUSES.find(id => actor.statuses?.has(id))
+  if (!status) return true
+
+  const statusName = game.i18n.localize(CONFIG.statusEffects.find(e => e.id === status)?.name ?? status)
+  return await foundry.applications.api.DialogV2.confirm({
+    window: { title: game.i18n.localize('GURPS.frostrixIncapacitatedTitle') },
+    content: `<p>${game.i18n.format('GURPS.frostrixIncapacitatedText', { name: actor.name, status: statusName })}</p>`,
+    rejectClose: false,
+  })
+}
+
+/**
+ * Frostrix fork: explains a Dodge already halved by Reeling or Tired, so the lower number doesn't look like an error.
+ */
+function dodgeHalvingNotes(actor, action, chatthing) {
+  if (!game.settings.get(Settings.SYSTEM_NAME, Settings.SETTING_STATUS_DODGE_HALVED_NOTE)) return []
+  const halving = actor.frostrixDodgeHalving
+  if (!halving || !isDodgeRoll(action, chatthing)) return []
+
+  const reasons = []
+  if (halving.reeling) reasons.push(game.i18n.localize('GURPS.status.Reeling'))
+  if (halving.tired) reasons.push(game.i18n.localize('GURPS.status.Exhausted'))
+  return [
+    game.i18n.format('GURPS.frostrixDodgeHalvedNote', {
+      before: halving.before,
+      after: halving.after,
+      reasons: reasons.join(', '),
+    }),
+  ]
+}
+
 export async function doRoll({
   actor,
   formula = '3d6',
@@ -141,6 +192,15 @@ export async function doRoll({
     }
     return false
   }
+
+  // Spells ask earlier (before the Energy/HP payment dialog), so they set frostrixIncapacitatedChecked.
+  if (
+    actor instanceof Actor &&
+    !optionalArgs.frostrixIncapacitatedChecked &&
+    !(await confirmIncapacitatedRoll(actor, action, chatthing))
+  )
+    return false
+  if (actor instanceof Actor) messages.push(...dodgeHalvingNotes(actor, action, chatthing))
 
   let bucketRoll
   let displayFormula = formula
