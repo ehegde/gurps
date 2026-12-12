@@ -7,6 +7,7 @@ import { GurpsActor } from '../actor/actor.js'
 import { addBucketToDamage } from '../dierolls/dieroll.js'
 import selectTarget from '../utilities/select-target.js'
 import { Foundry } from '../utilities/foundry-compat.js'
+import { consumeCritForDamage } from '../frostrix/crit-damage.js'
 
 /**
  * DamageChat is responsible for parsing a damage roll and rendering the appropriate chat message for
@@ -114,6 +115,8 @@ export default class DamageChat {
     hitlocation = null
   ) {
     let message = new DamageChat()
+    // Frostrix fork: damage right after a critical attack or spell is marked so the Apply Damage Dialog can double it.
+    message.critDouble = await consumeCritForDamage(actor)
 
     let targetmods = []
     let draggableData = []
@@ -354,6 +357,7 @@ export default class DamageChat {
       roll: roll,
       target: tokenName,
       hitlocation: hitlocation,
+      critDouble: !!this.critDouble,
     }
     return contentData
   }
@@ -384,6 +388,7 @@ export default class DamageChat {
       userTarget: userTarget?.name,
       hitlocation: draggableData[0].hitlocation,
       numtimes: draggableData.length > 1 ? ' x' + draggableData.length : '',
+      critDouble: !!this.critDouble,
     })
 
     // @ts-ignore

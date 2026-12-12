@@ -920,6 +920,33 @@ export class CompositeDamageCalculator {
     this._useBarrier = !!value
   }
 
+  // --- Frostrix fork: Critical Damage ---
+
+  /** True if any roll in this dialog was rolled right after a critical attack or spell. */
+  get critDamageAvailable() {
+    return this._calculators.some(calc => calc._critDouble)
+  }
+
+  /** The "Critical: double damage" checkbox; starts checked when the damage was rolled after a crit. */
+  get useCritDouble() {
+    if (this._useCritDouble === undefined) this._useCritDouble = this.critDamageAvailable
+    return this._useCritDouble
+  }
+
+  set useCritDouble(value) {
+    this._useCritDouble = !!value
+  }
+
+  get critBasicDamage() {
+    if (this._viewId === 'all') return
+    return this._calculators[this._viewId].critBasicDamage
+  }
+
+  get isCritDoubled() {
+    if (this._viewId === 'all') return this._calculators.some(calc => calc.isCritDoubled)
+    return this._calculators[this._viewId].isCritDoubled
+  }
+
   // --- Frostrix fork: FROSTRIX Blunt Trauma ---
 
   /** The "FROSTRIX Blunt Trauma" checkbox in the dialog; starts from the Frostrix Fork setting. */
@@ -1263,6 +1290,8 @@ class DamageCalculator {
   constructor(parent, damageData) {
     this._parent = parent
     this._basicDamage = damageData.damage
+    // Frostrix fork: this damage was rolled right after a critical attack or spell.
+    this._critDouble = !!damageData.critDouble
     this._maxInjuryForDiffuse = null
     this._bluntTrauma = null
   }
@@ -1299,15 +1328,25 @@ class DamageCalculator {
   // Points to Apply = Unmodified Points to Apply, adjusted by the maximum amount of damage per hit
   //    location if using "Hit Location Wounding Modifiers".
 
+  /** Frostrix fork: the rolled damage, doubled if it's critical damage and the dialog's box is checked. */
+  get critBasicDamage() {
+    return this.isCritDoubled ? this._basicDamage * 2 : this._basicDamage
+  }
+
+  get isCritDoubled() {
+    return this._critDouble && this._parent.useCritDouble
+  }
+
   get effectiveDamage() {
+    const basicDamage = this.critBasicDamage
     if (this._parent.isRangedHalfDamage) {
-      return Math.floor(this._basicDamage / 2)
+      return Math.floor(basicDamage / 2)
     } else if (this._parent.isShotgun) {
-      return this._basicDamage * this._parent.shotgunDamageMultiplier
+      return basicDamage * this._parent.shotgunDamageMultiplier
     } else if (this._parent.isExplosion) {
-      return Math.floor(this._basicDamage / this._parent.explosionDivisor)
+      return Math.floor(basicDamage / this._parent.explosionDivisor)
     } else {
-      return this._basicDamage
+      return basicDamage
     }
   }
 

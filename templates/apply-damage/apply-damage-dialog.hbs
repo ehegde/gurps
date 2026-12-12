@@ -229,6 +229,16 @@
               <div class='pdflink'>B398</div>
             </div>
 
+            {{!-- Frostrix fork: only shown for damage rolled right after a critical attack or spell --}}
+            {{#if CALC.critDamageAvailable}}
+              <div class='gurps-3col gurps-checkbox-col'>
+                <div><input id='tactical-crit-double' type='checkbox' value='crit-double' {{checked
+                  CALC.useCritDouble}}></div>
+                <div><label for='tactical-crit-double'>&nbsp;{{localize "GURPS.addCritDouble"}}</label></div>
+                <div></div>
+              </div>
+            {{/if}}
+
             {{!-- Frostrix fork: separate from the built-in Blunt Trauma above --}}
             <div class='gurps-3col gurps-checkbox-col'>
               <div><input id='tactical-frostrix-blunttrauma' type='checkbox' value='frostrix-blunttrauma' {{checked
@@ -437,21 +447,28 @@
                 <div>{{CALC.basicDamage}}</div>
                 <div>{{CALC.applyTo}}</div>
 
+                {{!-- Frostrix fork: critical damage doubles the roll before everything else --}}
+                {{#if CALC.isCritDoubled}}
+                  <div name='result-crit'>{{localize "GURPS.addCritical"}}</div>
+                  <div name='result-crit'>{{CALC.critBasicDamage}}</div>
+                  <div name='result-crit'>= {{CALC.basicDamage}} &times; 2</div>
+                {{/if}}
+
                 {{#if CALC.isRangedHalfDamage}}
                   <div name='result-effective-dmg'>{{localize "GURPS.addRangedHalfDamageShort"}}</div>
                   <div name='result-effective-dmg'>{{CALC.effectiveDamage}}</div>
-                  <div name='result-effective-dmg'>= {{CALC.basicDamage}} &divide; 2</div>
+                  <div name='result-effective-dmg'>= {{CALC.critBasicDamage}} &divide; 2</div>
                 {{/if}}
                 {{#if CALC.isShotgun}}
                   <div name='result-effective-dmg'>{{localize "GURPS.addShotgunDamage"}}</div>
                   <div name='result-effective-dmg'>{{CALC.effectiveDamage}}</div>
-                  <div name='result-effective-dmg'>= {{CALC.basicDamage}} &times; {{CALC.shotgunDamageMultiplier}}
+                  <div name='result-effective-dmg'>= {{CALC.critBasicDamage}} &times; {{CALC.shotgunDamageMultiplier}}
                   </div>
                 {{/if}}
                 {{#if CALC.isExplosion}}
                   <div name='result-effective-dmg'>{{localize "GURPS.addExplosion"}}</div>
                   <div name='result-effective-dmg'>{{CALC.effectiveDamage}}</div>
-                  <div name='result-effective-dmg'><span>= {{CALC.basicDamage}} &times;
+                  <div name='result-effective-dmg'><span>= {{CALC.critBasicDamage}} &times;
                       <sup>1</sup>/<sub>{{CALC.explosionDivisor}}</sub> {{#if (eq CALC.hexesFromExplosion 1)}}
                         ({{localize "GURPS.addExplosionHex" hex=CALC.hexesFromExplosion}})
                       {{else}}

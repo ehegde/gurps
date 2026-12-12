@@ -1,6 +1,7 @@
 ﻿import { Foundry, MessageMode } from '../utilities/foundry-compat.js'
 import * as Settings from '../../lib/miscellaneous-settings.js'
 import { TokenActions } from '../token-actions.js'
+import { isCritDamageEnabled, isPlain3d6Crit, recordAttackOrSpellRoll } from '../frostrix/crit-damage.js'
 import { getTokenForActor } from '../utilities/token.js'
 import { computePotentialHits } from './compute-potential-hits.js'
 
@@ -567,6 +568,11 @@ async function _doRoll({
 
     chatdata['isCritSuccess'] = isCritSuccess
     chatdata['isCritFailure'] = isCritFailure
+    // Frostrix fork: a critical attack or spell doubles the roller's next damage roll.
+    if (optionalArgs.frostrixCritArms) {
+      await recordAttackOrSpellRoll(actor, isCritSuccess)
+      if (isCritSuccess && isCritDamageEnabled()) chatdata['critDamageArmed'] = true
+    }
     chatdata['margin'] = margin
     chatdata['failure'] = failure
     chatdata['seventeen'] = seventeen
@@ -627,6 +633,8 @@ async function _doRoll({
       r['rtotal'] = rtotal
       r['loaded'] = !!roll.isLoaded
       r['rolls'] = !!roll.dice[0] ? roll.dice[0].results.map(it => it.result).join() : ''
+      // Frostrix fork: a plain 3d6 roll (no skill) is a critical success on 3 or 4.
+      r['isCritSuccess'] = isPlain3d6Crit(roll)
       multiples.push(r)
     }
     chatdata['modifier'] = modifier

@@ -246,6 +246,11 @@ export default class ApplyDamageDialog extends Application {
       .find('#tactical-blunttrauma')
       .click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useBluntTrauma'))
 
+    // Frostrix fork: critical damage doubles the rolled damage
+    html
+      .find('#tactical-crit-double')
+      .click(ev => this._updateModelFromCheckedElement($(ev.currentTarget), 'useCritDouble'))
+
     // Frostrix fork: FROSTRIX Blunt Trauma
     html
       .find('#tactical-frostrix-blunttrauma')

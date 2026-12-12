@@ -20,6 +20,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
 - Chat buttons from a roll (e.g. the D: damage button) use the token that rolled, so unlinked tokens whose data differs from their world actor no longer fail with "No melee or ranged attack".
+- A critical success on an attack or spell marks that token's next damage roll in the same turn, and the Apply Damage Dialog doubles it (checkbox, on by default); plain 3d6 rolls show Critical Success! on 3–4.
 - The NPC/mini sheet shows Energy and Barrier bars next to HP and FP when the actor has those Resource Trackers, colored by the template's Bar Max color or yellow (Energy) and pink (Barrier).
 - The Mook Generator puts DR on every hit location by default, with checkboxes to pick the locations, and has Barrier and Energy fields that add those Resource Trackers when above 0.
 - Cumulative parry penalties apply to any token in a started combat, without needing Max Actions, and use -2 for fencing weapons or Weapon Master / Trained by a Master and -1 for both.
@@ -105,6 +106,20 @@ Uses the existing **Automatically add cumulative parry penalties** setting in th
   - Without a template, a plain tracker named Barrier or Energy is created.
   - A Barrier tracker gets barrier damage handling in the Apply Damage Dialog either way, and Energy gets Night Energy.
 - To change the starting values for every new mook, use **Mook Generator Default Editor** in the GURPS settings.
+
+### Critical damage
+
+- **What arms it:** a critical success on a melee attack, ranged attack or spell. The chat message adds "Critical! The next damage roll this turn is doubled." Skills, defenses and plain 3d6 rolls don't arm it.
+- **What uses it:** that token's next damage roll, whether from the D: button or a damage On-the-Fly formula. The damage message says "Critical damage: doubled in the Apply Damage Dialog."
+- **In the Apply Damage Dialog:** a **Critical: double rolled damage** box under Tactical Rules, checked by default. It doubles the rolled damage before barrier, DR and wounding (8 → 16), and Calculation & Results shows a Critical row.
+- **When it expires:**
+  - after that one damage roll;
+  - at the end of the turn, in combat;
+  - on the next attack or spell roll that isn't a critical success.
+- The **Directly Apply** box isn't doubled.
+- **Plain 3d6 rolls** with no skill (e.g. `/r 3d6`) show Critical Success! on 3 or 4.
+- **To test:** turn on **Use Physical Dice** in the GURPS settings and enter 1, 1, 1. Turn it off afterwards.
+- Turn it off with "Critical attacks and spells double the next damage roll" under Damage in Frostrix Fork Settings.
 
 ### Barrier damage
 

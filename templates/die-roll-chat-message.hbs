@@ -65,8 +65,16 @@
             ></i>{{/if}}
           <i class='fa-solid fa-right-long' style='color:dimgray'></i>
           <span class='aside-text'>{{localize 'GURPS.rollTotal' rolls=rolls rtotal=rtotal}}</span>
+          {{#if isCritSuccess}}
+            <span class='roll-result'><span class='roll-detail'><span class='crit success'>{{localize
+                    'GURPS.rollCriticalSuccess'
+                  }}</span></span></span>
+          {{/if}}
         </div>
       {{/each}}
+      {{#if critDamageArmed}}
+        <div class='frostrix-crit-armed'><i class='fa-solid fa-burst'></i> {{localize 'GURPS.critDamageArmed'}}</div>
+      {{/if}}
       {{#if followon}}{{#if (not failure)}}
           <hr />
           {{localize 'GURPS.damage'}}:

@@ -1028,6 +1028,8 @@ if (!globalThis.GURPS) {
         text: '',
         // Frostrix fork: names of the tokens this user is targeting, shown in the roll's chat message.
         targetNames: Array.from(game.user?.targets ?? []).map(t => t.document?.name ?? t.name).filter(n => !!n),
+        // Frostrix fork: a critical success on this attack doubles the next damage roll.
+        frostrixCritArms: true,
       }
 
       if ('itemPath' in action) opt.itemPath = action.itemPath
@@ -1367,11 +1369,14 @@ if (!globalThis.GURPS) {
         text: '',
       }
 
-      // Frostrix fork: spells show who they target, like attacks. Skills don't.
-      if (action.isSpellOnly)
+      // Frostrix fork: spells show who they target, like attacks, and a critical success doubles the next damage
+      // roll. Skills do neither.
+      if (action.isSpellOnly) {
         opt.targetNames = Array.from(game.user?.targets ?? [])
           .map(t => t.document?.name ?? t.name)
           .filter(n => !!n)
+        opt.frostrixCritArms = true
+      }
 
       if (opt.obj?.checkotf && !(await GURPS.executeOTF(opt.obj.checkotf, false, event, actor))) return false
       if (opt.obj?.duringotf) await GURPS.executeOTF(opt.obj.duringotf, false, event, actor)

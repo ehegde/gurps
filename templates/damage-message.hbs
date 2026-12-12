@@ -7,6 +7,9 @@
     {{/if}}
     {{#if hitlocation}} ({{hitlocation}}){{/if}}
   </div>
+  {{#if critDouble}}
+    <div class='frostrix-crit-armed'><i class='fa-solid fa-burst'></i> {{localize 'GURPS.critDamageRolled'}}</div>
+  {{/if}}
   {{#if userTarget}}
     <div style='font-size: smaller; margin-left: .5rem;'><i
         class="fa-solid fa-bullseye"></i>&nbsp;{{localize "GURPS.targeting" name=userTarget}}

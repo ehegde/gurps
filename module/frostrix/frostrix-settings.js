@@ -29,7 +29,11 @@ const getFrostrixGroups = () => [
   },
   {
     legend: 'GURPS.frostrixGroupDamage',
-    settings: [Settings.SETTING_BARRIER_ABSORBS_DAMAGE, Settings.SETTING_FROSTRIX_BLUNT_TRAUMA],
+    settings: [
+      Settings.SETTING_BARRIER_ABSORBS_DAMAGE,
+      Settings.SETTING_FROSTRIX_BLUNT_TRAUMA,
+      Settings.SETTING_CRIT_DOUBLE_DAMAGE,
+    ],
   },
   {
     legend: 'GURPS.frostrixGroupNight',
