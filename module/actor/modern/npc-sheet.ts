@@ -1,6 +1,7 @@
 import { GurpsActorModernSheet, countItems } from './sheet.ts'
 import * as Settings from '../../../lib/miscellaneous-settings.js'
 import { isPostureOrManeuver } from './utils/effect.ts'
+import { ResourceTrackerManager } from '../../resource-tracker/resource-tracker-manager.js'
 
 interface NpcSheetData {
   system?: GurpsActorSystem
@@ -14,7 +15,22 @@ interface NpcSheetData {
   parryblock?: string | number
   defense?: { dr: string; split?: Record<string, number> }
   useCI?: boolean
+  poolBars?: PoolBar[]
 }
+
+interface PoolBar {
+  name: string
+  value: number
+  max: number
+  color: string
+  path: string
+}
+
+// Frostrix fork: Resource Trackers shown as header bars on the NPC/mini sheet, with their default colors.
+const POOL_BARS = [
+  { alias: 'energy', color: '#f1c40f' },
+  { alias: 'barrier', color: '#ff69b4' },
+]
 
 export class GurpsActorNpcModernSheet extends GurpsActorModernSheet {
   static override get defaultOptions() {
@@ -48,8 +64,50 @@ export class GurpsActorNpcModernSheet extends GurpsActorModernSheet {
     sheetData.defense = this.actor.getTorsoDr()
     sheetData.parryblock = this.actor.getEquippedParry()
     sheetData.useCI = game.settings!.get(Settings.SYSTEM_NAME, Settings.SETTING_USE_CONDITIONAL_INJURY as never)
+    sheetData.poolBars = this.#poolBars()
 
     return sheetData
+  }
+
+  /**
+   * Frostrix fork: header bars for the Energy and Barrier Resource Trackers, if the actor has them. The bar color is
+   * the matching Resource Tracker template's Bar Max color, or yellow (Energy) / pink (Barrier) without one.
+   */
+  #poolBars(): PoolBar[] {
+    const trackers = (this.actor.system as any).additionalresources?.tracker ?? {}
+    const templates: any[] = ResourceTrackerManager.getAllTemplates() ?? []
+    const norm = (s: unknown) =>
+      String(s ?? '')
+        .trim()
+        .toLowerCase()
+
+    return POOL_BARS.flatMap(({ alias, color }) => {
+      const found = Object.entries(trackers).find(([, t]: [string, any]) => norm(t?.alias) === alias)
+      if (!found) return []
+      const [key, tracker] = found as [string, any]
+      const template = templates.find(t => norm(t?.tracker?.alias) === alias)
+      return [
+        {
+          name: tracker.name || template?.tracker?.name || alias,
+          value: Number(tracker.value) || 0,
+          max: Number(tracker.max) || 0,
+          color: template?.barMaxColor || color,
+          path: `system.additionalresources.tracker.${key}`,
+        },
+      ]
+    })
+  }
+
+  override activateListeners(html: JQuery): void {
+    super.activateListeners(html)
+
+    // Frostrix fork: reset an Energy or Barrier bar to its max.
+    html.find('.ms-resource-reset[data-action="reset-pool"]').on('click', (event: JQuery.ClickEvent) => {
+      event.preventDefault()
+      const path = (event.currentTarget as HTMLElement).dataset.path
+      if (!path) return
+      this.actor.update({ [`${path}.value`]: foundry.utils.getProperty(this.actor, `${path}.max`) })
+    })
   }
 
   override async _render(force?: boolean, options?: Application.RenderOptions): Promise<void> {

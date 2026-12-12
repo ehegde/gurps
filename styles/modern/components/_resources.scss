@@ -56,6 +56,9 @@
 
 .ms-hp-fp-row {
   display: flex;
+  // Frostrix fork: wrap so Energy and Barrier bars drop to a second line on narrow sheets.
+  flex-wrap: wrap;
+  row-gap: var(--ms-space-2);
   gap: var(--ms-space-6);
   margin-top: var(--ms-space-2);
 

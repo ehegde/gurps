@@ -20,6 +20,8 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 - The Full (GCS) sheet shows Resource Trackers directly below Hit Points and Fatigue, with a visible "+" button and a "None" message when empty.
 - Parry and Block find weapons whose mode contains brackets (e.g. `Swung [Staff]`) or whose name has trailing spaces.
 - Chat buttons from a roll (e.g. the D: damage button) use the token that rolled, so unlinked tokens whose data differs from their world actor no longer fail with "No melee or ranged attack".
+- The NPC/mini sheet shows Energy and Barrier bars next to HP and FP when the actor has those Resource Trackers, colored by the template's Bar Max color or yellow (Energy) and pink (Barrier).
+- The Mook Generator puts DR on every hit location by default, with checkboxes to pick the locations, and has Barrier and Energy fields that add those Resource Trackers when above 0.
 - Cumulative parry penalties apply to any token in a started combat, without needing Max Actions, and use -2 for fencing weapons or Weapon Master / Trained by a Master and -1 for both.
 - GCS portrait import builds a valid image data URI, so imports no longer fail with "The img field contains invalid base64 data".
 - Rolling no longer shows a "Token is not linked to an actor" warning for orphaned tokens on the scene; it is logged to the console instead.
@@ -94,6 +96,15 @@ Uses the existing **Automatically add cumulative parry penalties** setting in th
 - A Parry Penalty set by hand in the weapon editor to anything other than −4 is used as is.
 - The penalty is added through tagged modifiers, so **Use Tagged Modifiers → Auto Add** must be on (the default).
 - Roll the parry from the token (its sheet or Quick Roll). For an unlinked token, a parry rolled from the Actors-sidebar sheet doesn't see the token's penalties.
+
+### Mook Generator
+
+- **DR:** the DR value goes on every hit location that's checked under **DR Locations**. All 13 locations are checked by default. Untick a location (e.g. Eye) to leave it at DR 0.
+- **Barrier and Energy:** set them under Secondary Attributes. A value above 0 adds that Resource Tracker at full (e.g. Barrier 10/10). 0, the default, adds nothing.
+  - If the Resource Tracker Manager has a template with alias `barrier` or `energy`, the tracker uses its name and settings.
+  - Without a template, a plain tracker named Barrier or Energy is created.
+  - A Barrier tracker gets barrier damage handling in the Apply Damage Dialog either way, and Energy gets Night Energy.
+- To change the starting values for every new mook, use **Mook Generator Default Editor** in the GURPS settings.
 
 ### Barrier damage
 

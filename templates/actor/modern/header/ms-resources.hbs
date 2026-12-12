@@ -33,4 +33,23 @@
       <i class='fa-solid fa-rotate-left'></i>
     </button>
   </div>
+  {{!-- Frostrix fork: Energy and Barrier trackers (NPC/mini sheet only; poolBars is empty elsewhere) --}}
+  {{#each poolBars}}
+    <div class='ms-resource ms-pool'>
+      <div class='ms-resource-display' title='{{this.name}}'>
+        <div class='ms-resource-bar'>
+          <div class='ms-resource-fill' style='width: {{percent this.value this.max}}%; background: {{this.color}};'></div>
+        </div>
+        <span class='ms-resource-text'>{{this.value}}/{{this.max}}</span>
+      </div>
+      <div class='ms-resource-edit'>
+        <input type='number' name='{{this.path}}.value' value='{{this.value}}' class='ms-resource-input'/>
+        <span class='ms-resource-separator'>/</span>
+        <input type='number' name='{{this.path}}.max' value='{{this.max}}' class='ms-resource-input'/>
+      </div>
+      <button type='button' class='ms-resource-reset' data-action='reset-pool' data-path='{{this.path}}' title='Reset to max'>
+        <i class='fa-solid fa-rotate-left'></i>
+      </button>
+    </div>
+  {{/each}}
 </div>

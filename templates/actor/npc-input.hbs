@@ -64,6 +64,15 @@
               <span class='ms-attr-label'>{{localize 'GURPS.FP'}}</span>
               <input data-key='fp' type='text' value='{{mook.fp}}' />
             </div>
+            {{!-- Frostrix fork: added as Resource Trackers when above 0 --}}
+            <div class='ms-attr-pair'>
+              <span class='ms-attr-label'>{{localize 'GURPS.mookBarrier'}}</span>
+              <input data-key='barrier' type='text' value='{{mook.barrier}}' />
+            </div>
+            <div class='ms-attr-pair'>
+              <span class='ms-attr-label'>{{localize 'GURPS.mookEnergy'}}</span>
+              <input data-key='energy' type='text' value='{{mook.energy}}' />
+            </div>
           </div>
         </div>
 
@@ -104,6 +113,19 @@
               <span class='ms-attr-label'>{{localize 'GURPS.damage'}}</span>
               <input data-key='damage' type='text' value='{{mook.damage}}' />
             </div>
+          </div>
+        </div>
+
+        {{!-- Frostrix fork: which hit locations get the DR value --}}
+        <div class='ms-attr-section'>
+          <div class='ms-attr-section-title'>{{localize 'GURPS.mookDrLocations'}}</div>
+          <div class='ms-dr-locations'>
+            {{#each drLocations}}
+              <label class='ms-dr-location'>
+                <input type='checkbox' data-dr-location='{{this.where}}' {{checked this.checked}} />
+                <span>{{this.label}}</span>
+              </label>
+            {{/each}}
           </div>
         </div>
       </div>

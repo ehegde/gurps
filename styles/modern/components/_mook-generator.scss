@@ -141,6 +141,26 @@
   }
 }
 
+// Frostrix fork: DR location checkboxes
+.ms-dr-locations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ms-space-1) var(--ms-space-3);
+}
+
+.ms-dr-location {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-1);
+  font-size: var(--ms-font-sm);
+  color: var(--ms-text);
+  cursor: pointer;
+
+  input {
+    margin: 0;
+  }
+}
+
 .ms-mook-editors {
   display: flex;
   flex-direction: column;
