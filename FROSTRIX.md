@@ -5,6 +5,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 ## Changes from the original project
 
 - In combat, spells with a casting time of 2+ seconds channel for that many of the caster's turns minus one, shown in the combat tracker, with a "ready" chat message and Will-3 checks when the caster is injured, acts or defends.
+- In combat, spells with a maintenance cost are tracked once ready: each of the caster's later turns asks Maintain or Stop, charges Energy/HP only on Maintain, and drops the spell if nobody chooses.
 - Rolling a spell's Skill Level asks whether to pay its Cost with Energy or HP and deducts it on the attempt, success or failure; short Energy is topped up from HP.
 - A GCS import maps custom pool attributes (anything except HP, FP and QP) onto the Resource Tracker whose template Alias matches the attribute's id or name, using GCS's max and current values.
 - A GCS import stops with an error, before changing the actor, if a custom pool attribute has no matching Resource Tracker template.
@@ -49,7 +50,7 @@ Changes this fork makes to the [GURPS 4e Game Aid](https://github.com/crnormand/
 3. Optionally set **Bar Min** (empty) and **Bar Max** (full) colors for each template. These colors are used for the bar the next time a character is imported.
 4. Click **Update**.
 5. Open **Game Settings → GURPS 4e Game Aid (Unofficial) → Frostrix Fork Settings** and check that the features you want are on. All are on by default:
-   - **Spells:** Pay spell cost from Energy or HP; Track spell casting time (channeling)
+   - **Spells:** Pay spell cost from Energy or HP; Track spell casting time (channeling); Track maintained spells
    - **GCS Import:** Map custom pool attributes to Resource Trackers; Add Bar Brawl bars for HP, FP and mapped pools; Use (RSL #) in spell notes as the spell's level
    - **Damage:** Barrier absorbs damage first (default); FROSTRIX Blunt Trauma (default)
    - **Night:** Double Energy at night; Night darkness threshold (default 1)
@@ -140,6 +141,21 @@ Only applies in a combat that has started. Out of combat, spells are ready at on
 - **Failed spells:** don't channel. The cost is still paid.
 - **One at a time:** a new successful spell replaces the one being channeled.
 - Turn it off with "Track spell casting time (channeling)" under Spells in Frostrix Fork Settings.
+
+### Maintained spells
+
+Spells with a maintenance cost in GCS (e.g. Temperature Control, maintain 3) are tracked in a started combat.
+
+- **Starting:** once the spell is ready, the combat tracker shows a purple badge, e.g. `🔁 Temperature Control: maintained (3/turn)`.
+- **Each later turn:** at the start of each of the caster's later turns, the badge turns orange (`maintain? (3)`). The caster's owner and the GM get a whispered chat message with **Maintain** and **Stop** buttons.
+  - **Maintain** opens the same Energy/HP window as casting, then pays. If Energy is short, the rest comes from HP.
+  - **Stop** ends the spell.
+  - The first person to decide wins; later clicks just show a notice.
+- **Nothing is charged until Maintain is clicked.** If nobody decides before the caster's turn ends, the spell drops and chat says so.
+- **Stopping early:** the ✕ on the badge stops it at any time.
+- **Several spells:** a caster can maintain several spells at once. Recasting a spell that's already maintained replaces it.
+- **Out of combat:** maintenance isn't tracked.
+- Turn it off with "Track maintained spells" under Spells in Frostrix Fork Settings.
 
 ### Critical damage
 

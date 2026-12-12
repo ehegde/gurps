@@ -1,6 +1,8 @@
 import * as Settings from '../../lib/miscellaneous-settings.js'
 import { gurpslink } from '../utilities/gurpslink.js'
 import { armCritNow } from './crit-damage.js'
+import { startMaintaining } from './maintenance.js'
+import { parseSpellCost } from './spell-cost.js'
 
 /**
  * Frostrix fork: spell casting time (channeling).
@@ -91,12 +93,19 @@ export async function startChanneling(actor, spell, isCritSuccess) {
 
   const castTime = parseCastTime(spell?.casttime)
   const otfs = [...String(spell?.notes ?? '').matchAll(/\[([^\[\]]+)\]/g)].map(m => m[1].trim()).filter(Boolean)
-  const base = { spell: spell?.name ?? '', crit: !!isCritSuccess, otfs, combatId: combat.id }
+  const base = {
+    spell: spell?.name ?? '',
+    crit: !!isCritSuccess,
+    otfs,
+    combatId: combat.id,
+    maintain: parseSpellCost(spell?.maintain),
+  }
 
   if (castTime <= 1) {
     const channel = { ...base, turnsLeft: 0, ready: true, readyStamp: { round: combat.round, turn: combat.turn } }
     await setChannel(actor, channel)
     await announceReady(actor, channel)
+    await startMaintaining(actor, channel)
     return
   }
 
@@ -202,6 +211,7 @@ Hooks.on('combatTurnChange', async (combat, _previous, current) => {
       await setChannel(actor, ready)
       if (channel.crit) await armCritNow(actor)
       await announceReady(actor, ready)
+      await startMaintaining(actor, ready)
     } catch (err) {
       console.error(`GURPS | Channeling: could not update ${actor?.name}`, err)
     }
