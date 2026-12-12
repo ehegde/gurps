@@ -243,7 +243,9 @@ export class ManeuverWindow extends foundry.applications.api.HandlebarsApplicati
     await token.setManeuver(id, { keepTurnUsage: true })
     await token.drawEffects?.()
     ui.combat?.render()
-    ManeuverWindow.refresh()
+    // Picking a new maneuver closes the window, on this client only. Anyone else with it open (e.g. the GM) just
+    // sees it update through the hooks below.
+    await this.close()
   }
 
   static async #onStatus(_event, target) {
@@ -328,11 +330,18 @@ Hooks.on('updateCombat', (combat, changed) => {
     return
   }
   ManeuverWindow.refresh()
-  if (!isAutoOpenEnabled() || !combat.started || (combat.scene && combat.scene.id !== canvas.scene?.id)) return
+  if (!isEnabled() || !combat.started || (combat.scene && combat.scene.id !== canvas.scene?.id)) return
 
   const combatant = combat.combatant
   const token = combatant?.tokenId ? canvas.tokens?.get(combatant.tokenId) : null
-  if (!token?.actor || !shouldAutoOpenFor(token.actor)) return
+  if (!token?.actor) return
+
+  // A window that's already open follows the turn to any token this user may see in it (GM: all; player: own).
+  // Only a closed window uses the auto-open rules.
+  const isOpen = !!ManeuverWindow.instance?.rendered
+  const follow = isOpen && (game.user.isGM || token.actor.isOwner)
+  const autoOpen = !isOpen && isAutoOpenEnabled() && shouldAutoOpenFor(token.actor)
+  if (!follow && !autoOpen) return
 
   // Let the new turn's maneuver bookkeeping settle first.
   setTimeout(() => ManeuverWindow.open(token), 250)

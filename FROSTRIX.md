@@ -247,9 +247,11 @@ Roll parries from the token's sheet or Quick Roll so the penalty is tracked on t
 - Each combatant in the combat tracker has a **chess knight** button (GM and the token's owners). It opens one shared window at the top left of the screen; clicking another combatant's button switches it to that token.
 - **Maneuvers tab:** large buttons with the name and a short summary (Move · Defense · what it does), grouped Basic / All-Out Attack / All-Out Defense / Other. The current maneuver is highlighted. Only maneuvers turned on in Combat Options are shown.
 - Players can change the maneuver here only on that token's turn (the GM any time). Off-turn changes still work from the token HUD or the tracker's maneuver menu.
+- Picking a new maneuver closes the window for the person who picked it. Others with the window open (e.g. the GM) see the new maneuver but keep their window open. To keep the same maneuver, just close the window.
 - The maneuver can be changed any number of times during the turn. A change keeps the actions, attacks and defenses already used this turn (the token HUD and tracker menus still reset them, as before).
 - **Status tab:** every status effect, grouped, with postures first. **Standing** removes the current posture. Click a status to toggle it.
-- With **Open the Maneuvers & Status window when a turn starts** on, the window opens (or switches) to the token whose turn starts, for its owners. The GM gets it for combatants no connected player owns.
+- An open window follows the turn: it switches to each new combatant the user may see (the GM: every combatant; a player: their own).
+- With **Open the Maneuvers & Status window when a turn starts** on, a closed window opens on the token whose turn starts, for its owners. The GM gets it for combatants no connected player owns.
 - The token HUD maneuver palette and the combat tracker maneuver menu work as before.
 
 ## 7. Night Energy
