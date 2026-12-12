@@ -27,7 +27,9 @@ export default class GurpsToken extends Token {
    * deactivate the old maneuver and then activate the new one -- we simply update the singleton
    * maneuver data to match the new maneuver's data.
    */
-  async setManeuver(maneuverId: string): Promise<void> {
+  // Frostrix fork: options.keepTurnUsage keeps the actions, attacks and defenses already used this turn (the
+  // maneuver window lets a maneuver be changed mid-turn without handing out fresh ones).
+  async setManeuver(maneuverId: string, options: { keepTurnUsage?: boolean } = {}): Promise<void> {
     // if not in combat, do nothing
     if (!isCombatActive() || !isTokenInActiveCombat(this)) return
 
@@ -53,7 +55,7 @@ export default class GurpsToken extends Token {
     }
 
     const actions = await TokenActions.fromToken(this)
-    await actions.selectManeuver(maneuver, game.combat?.round)
+    await actions.selectManeuver(maneuver, game.combat?.round, options)
   }
 
   /* ---------------------------------------- */

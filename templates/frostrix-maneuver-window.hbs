@@ -1,0 +1,88 @@
+<div class='fmw'>
+  {{#if missing}}
+    <p class='fmw-note'>{{localize 'GURPS.frostrixManeuverWindowNoToken'}}</p>
+  {{else}}
+    <header class='fmw-header'>
+      <img class='fmw-token' src='{{tokenImg}}' alt='' width='56' height='56' />
+      <div class='fmw-header-text'>
+        <div class='fmw-name'>{{tokenName}}</div>
+        <div class='fmw-current'>
+          <img src='{{current.img}}' alt='' width='22' height='22' />
+          <span>{{current.label}}</span>
+        </div>
+        <div class='fmw-stats'>{{localize 'GURPS.move'}} {{move}} &middot; {{localize 'GURPS.dodge'}} {{dodge}}</div>
+      </div>
+    </header>
+
+    <nav class='fmw-tabs'>
+      <a class='fmw-tab {{#if isManeuvers}}active{{/if}}' data-action='fmwTab' data-tab='maneuvers'>
+        <i class='fa-solid fa-chess-knight'></i>
+        {{localize 'GURPS.frostrixManeuverWindowTabManeuvers'}}
+      </a>
+      <a class='fmw-tab {{#if isStatus}}active{{/if}}' data-action='fmwTab' data-tab='status'>
+        <i class='fa-solid fa-heart-pulse'></i>
+        {{localize 'GURPS.frostrixManeuverWindowTabStatus'}}
+      </a>
+    </nav>
+
+    <section class='fmw-body'>
+      {{#if isManeuvers}}
+        {{#unless combatActive}}
+          <p class='fmw-note'>{{localize 'GURPS.frostrixManeuverWindowNotInCombat'}}</p>
+        {{else}}
+          {{#unless canChangeManeuver}}
+            <p class='fmw-note'>{{localize 'GURPS.frostrixManeuverWindowNotYourTurn'}}</p>
+          {{/unless}}
+        {{/unless}}
+        {{#each maneuverGroups}}
+          <fieldset class='fmw-group'>
+            <legend>{{legend}}</legend>
+            <div class='fmw-grid fmw-maneuvers'>
+              {{#each entries}}
+                <button
+                  type='button'
+                  class='fmw-item {{#if active}}active{{/if}}'
+                  data-action='maneuver'
+                  data-id='{{id}}'
+                  {{#unless @root.canChangeManeuver}}disabled{{/unless}}
+                >
+                  <img src='{{img}}' alt='' width='36' height='36' />
+                  <span class='fmw-text'>
+                    <span class='fmw-label'>{{label}}</span>
+                    <span class='fmw-summary'>{{summary}}</span>
+                  </span>
+                </button>
+              {{/each}}
+            </div>
+          </fieldset>
+        {{/each}}
+      {{else}}
+        {{#each statusGroups}}
+          <fieldset class='fmw-group'>
+            <legend>{{legend}}</legend>
+            <div class='fmw-grid fmw-statuses'>
+              {{#if standing}}
+                <button type='button' class='fmw-item {{#if standing.active}}active{{/if}}' data-action='standing'>
+                  <i class='fa-solid fa-person fmw-icon'></i>
+                  <span class='fmw-label'>{{standing.label}}</span>
+                </button>
+              {{/if}}
+              {{#each entries}}
+                <button
+                  type='button'
+                  class='fmw-item {{#if active}}active{{/if}}'
+                  data-action='status'
+                  data-id='{{id}}'
+                  data-tooltip='{{label}}'
+                >
+                  <img src='{{img}}' alt='' width='30' height='30' />
+                  <span class='fmw-label'>{{label}}</span>
+                </button>
+              {{/each}}
+            </div>
+          </fieldset>
+        {{/each}}
+      {{/if}}
+    </section>
+  {{/if}}
+</div>

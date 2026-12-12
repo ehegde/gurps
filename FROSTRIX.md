@@ -242,6 +242,16 @@ In a combat that has started, each extra parry with the same weapon in a turn ge
 
 Roll parries from the token's sheet or Quick Roll so the penalty is tracked on that token.
 
+### 6.6 Maneuvers & Status window
+
+- Each combatant in the combat tracker has a **chess knight** button (GM and the token's owners). It opens one shared window at the top left of the screen; clicking another combatant's button switches it to that token.
+- **Maneuvers tab:** large buttons with the name and a short summary (Move · Defense · what it does), grouped Basic / All-Out Attack / All-Out Defense / Other. The current maneuver is highlighted. Only maneuvers turned on in Combat Options are shown.
+- Players can change the maneuver here only on that token's turn (the GM any time). Off-turn changes still work from the token HUD or the tracker's maneuver menu.
+- The maneuver can be changed any number of times during the turn. A change keeps the actions, attacks and defenses already used this turn (the token HUD and tracker menus still reset them, as before).
+- **Status tab:** every status effect, grouped, with postures first. **Standing** removes the current posture. Click a status to toggle it.
+- With **Open the Maneuvers & Status window when a turn starts** on, the window opens (or switches) to the token whose turn starts, for its owners. The GM gets it for combatants no connected player owns.
+- The token HUD maneuver palette and the combat tracker maneuver menu work as before.
+
 ## 7. Night Energy
 
 1. On a scene, click **Transition to Darkness**. A scene counts as night when its darkness reaches the threshold in Frostrix Fork Settings (default 1, full darkness).
@@ -292,6 +302,8 @@ All of these are in **Game Settings → GURPS 4e Game Aid (Unofficial) → Frost
 | Damage | Barrier absorbs damage first (default) | Whether the Barrier box starts checked (6.3) |
 | Damage | FROSTRIX Blunt Trauma (default) | Whether the Blunt Trauma box starts checked (6.4) |
 | Damage | Critical attacks and spells double the next damage roll | Critical damage (6.2) |
+| Combat | Maneuvers & Status window | Combat tracker button and window (6.6) |
+| Combat | Open the Maneuvers & Status window when a turn starts | Auto-open on turn start (6.6) |
 | Status Effects | Correct Move and Dodge for statuses and maneuvers | Move 0 on Do Nothing/Sit, Dodge halving order, Tired ST rounding, quick-roll Dodge (8) |
 | Status Effects | Explain a halved Dodge in the roll dialog | "Dodge 9 halved to 5" line (8) |
 | Status Effects | Corrected status modifiers | Stun, Drowsy, Nausea, Severe Pain −5, once-per-roll modifiers (8) |

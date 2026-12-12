@@ -96,3 +96,176 @@
   gap: 0.5rem;
   margin-top: 0.25rem;
 }
+
+/* Frostrix fork: Maneuvers & Status window */
+.frostrix-maneuver-window {
+  .window-content {
+    padding: 0.5rem;
+  }
+
+  .fmw {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 0.5rem;
+  }
+
+  .fmw-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex: 0 0 auto;
+
+    .fmw-token {
+      width: 56px;
+      height: 56px;
+      border: none;
+      object-fit: contain;
+    }
+
+    .fmw-name {
+      font-size: 1.15em;
+      font-weight: bold;
+    }
+
+    .fmw-current {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+
+      img {
+        width: 22px;
+        height: 22px;
+        border: none;
+      }
+    }
+
+    .fmw-stats {
+      font-size: 0.9em;
+      opacity: 0.8;
+    }
+  }
+
+  .fmw-tabs {
+    display: flex;
+    gap: 0.25rem;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--color-border, #7a7971);
+
+    .fmw-tab {
+      flex: 1;
+      text-align: center;
+      padding: 0.35rem;
+      cursor: pointer;
+      border-radius: 4px 4px 0 0;
+      opacity: 0.7;
+
+      &.active {
+        opacity: 1;
+        font-weight: bold;
+        background: rgb(255, 102, 0, 15%);
+        border-bottom: 2px solid #ff6400;
+      }
+    }
+  }
+
+  .fmw-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .fmw-note {
+    font-style: italic;
+    opacity: 0.8;
+    margin: 0.25rem 0;
+  }
+
+  .fmw-group {
+    margin: 0 0 0.5rem;
+    padding: 0.35rem;
+
+    legend {
+      font-weight: bold;
+      padding: 0 0.25rem;
+    }
+  }
+
+  .fmw-grid {
+    display: grid;
+    gap: 0.3rem;
+
+    &.fmw-maneuvers {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+
+    &.fmw-statuses {
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    }
+  }
+
+  .fmw-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.25rem 0.4rem;
+    height: auto;
+    min-height: 40px;
+    text-align: left;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: rgb(128, 128, 128, 12%);
+
+    img {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border: none;
+      object-fit: contain;
+    }
+
+    .fmw-icon {
+      flex: 0 0 auto;
+      width: 36px;
+      font-size: 24px;
+      text-align: center;
+    }
+
+    .fmw-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .fmw-label {
+      font-weight: bold;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fmw-summary {
+      font-size: 0.8em;
+      opacity: 0.8;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: #ff6400;
+    }
+
+    &.active {
+      border-color: #ff6400;
+      background: rgb(255, 102, 0, 28%);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .fmw-statuses .fmw-item img {
+    width: 30px;
+    height: 30px;
+  }
+}

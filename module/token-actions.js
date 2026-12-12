@@ -566,7 +566,7 @@ export class TokenActions {
    * @param {integer} round
    * @returns {Promise<void>}
    */
-  async selectManeuver(maneuver, round) {
+  async selectManeuver(maneuver, round, { keepTurnUsage = false } = {}) {
     if (round === null) return
     this.currentTurn = round
 
@@ -587,7 +587,8 @@ export class TokenActions {
     this.toHitBonus = 0
     this.defenseBonus = 0
 
-    this.resetTurnValues()
+    // Frostrix fork: a mid-turn change from the maneuver window keeps what was already used this turn.
+    if (!keepTurnUsage) this.resetTurnValues()
 
     switch (this.currentManeuver) {
       case 'do_nothing':
